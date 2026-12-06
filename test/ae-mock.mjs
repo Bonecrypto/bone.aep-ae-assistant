@@ -108,6 +108,7 @@ export class Layer {
   }
   remove() { this.removed = true; if (this.comp) this.comp.list = this.comp.list.filter((l) => l !== this); }
   applyPreset(file) { this.comp.appliedPreset = file.fsName; }
+  replaceSource(item) { const old = this.source; this.source = item; if (old && old.usedIn && this.comp && !this.comp.list.some((l) => l.source === old)) old.usedIn = old.usedIn.filter((c) => c !== this.comp); if (item.usedIn && this.comp && !item.usedIn.includes(this.comp)) item.usedIn.push(this.comp); }
   get index() { return this.comp ? this.comp.list.indexOf(this) + 1 : 1; }
 }
 
@@ -152,9 +153,11 @@ export function makeContext(activeItem) {
   class SolidSource {}
   // ---------- проект, папки, файлы, импорт ----------
   class FolderItem { constructor(name) { this.name = name; this.comment = ""; this.list = []; this._parent = null; }
+    remove() { if (this.list.length) throw new Error("mock: remove non-empty folder"); if (this._parent) this._parent.list = this._parent.list.filter((x) => x !== this); this._parent = null; this.removed = true; }
     get numItems() { return this.list.length; } item(i) { return this.list[i - 1]; }
     get parentFolder() { return this._parent; } set parentFolder(f) { if (this._parent) this._parent.list = this._parent.list.filter((x) => x !== this); this._parent = f; f.list.push(this); } }
-  class FootageItem { constructor(name) { this.name = name; this.comment = ""; this._parent = null; }
+  class FootageItem { constructor(name) { this.name = name; this.comment = ""; this._parent = null; this.usedIn = []; }
+    remove() { if (this._parent) this._parent.list = this._parent.list.filter((x) => x !== this); this._parent = null; this.removed = true; }
     get parentFolder() { return this._parent; } set parentFolder(f) { if (this._parent) this._parent.list = this._parent.list.filter((x) => x !== this); this._parent = f; f.list.push(this); } }
   const files = new Set();
   class File { constructor(p) { this.fsName = p; } get exists() { return files.has(this.fsName); } get parent() { return new Folder(this.fsName.replace(/[\\/][^\\/]*$/, "")); } }

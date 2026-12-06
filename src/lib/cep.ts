@@ -66,6 +66,8 @@ function mockHost(name: string): Promise<HostResult> {
     "ae.precompose": { ok: true, comp: "Прекомпоз", changed: 2 },
     "ae.projectStart": { ok: true, folders: 17, comp: "Main Edit v01", compCreated: true, width: 1080, height: 1920, fps: 30, moved: 4, by: { video: 2, music: 1, png: 1 } },
     "ae.organize": { ok: true, moved: 3, by: { video: 2, sfx: 1 } },
+    "ae.projectScan": { ok: true, toSort: 37, by: { video: 12, png: 9, photo: 7, overlays: 9 }, unused: 6, duplicates: 2, missing: 1, looseFolders: 1 },
+    "ae.projectCleanup": { ok: true, moved: 37, by: { video: 12, png: 9, photo: 7, overlays: 9 }, merged: 2, archived: 6, deleted: 0, foldersRemoved: 1, missing: 1 },
     "ae.animCapture": { ok: true, anim: { v: 1, from: "Заголовок", text: true, groups: [], markers: [{ c: "TR In", d: 0, edge: "in", t: 0.8 }], stats: { props: 4, keys: 6, effects: 2, animators: 1, markers: 1 } } },
     "ae.safeZone": { ok: true, layer: "PA Safe Reels" },
     "ae.projectInfo": { ok: true, numItems: 5, file: null, revision: 40 },

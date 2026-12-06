@@ -873,3 +873,53 @@ test("TR Out: исчезание начинается на маркере и д�
   run("ae.motion", { mode: "out", duration: 1.5, scaleFrom: 0, control: "marker", markerStyle: "tr", trOutSlider: "TR Out · длительность", markerName: "И @@", hidden: "p" });
   assert.equal(l.property("ADBE Effect Parade").numProperties, 1); assert.equal(slider.property(1).value, 1.5);
 });
+
+test("навести порядок: проверка, дубли файлов, неиспользуемое в архив, свои папки разобраны и убраны, файлы не удаляются", () => {
+  const h = makeContext(null);
+  h.run("ae.projectStart", { folders: TEMPLATE, dest: DEST, organize: false, comp: null });
+  const dest = { ...DEST, overlays: "02 Footage/Overlays", unused: "07 Archive/Unused" };
+  const comp = h.ctx.app.project.items.addComp("Main", 1920, 1080, 1, 10, 25);
+  comp.parentFolder = [...h.root.list].find((f) => f.name === "01 Comps");
+  const use = (it) => { const L = comp.attach(new h.Layer({ name: it.name })); L.source = it; it.usedIn = [comp]; return L; };
+  const clip = h.footage("Arnhem Netherlands", "mp4"); use(clip);
+  const png = h.footage("Неоновый знак", "png"); use(png);
+  const glare = h.footage("GLARE (84)", "mp4"); use(glare);
+  const pasta = new h.FolderItem("Copy Pasta"); pasta.parentFolder = h.root;
+  const cp1 = h.footage("CopyPasta_1794671909899", "png"); cp1.parentFolder = pasta; use(cp1);
+  const cp2 = h.footage("CopyPasta_dup", "png"); cp2.file = { ...cp1.file }; cp2.parentFolder = pasta; const L2 = use(cp2); // тот же файл второй раз
+  const junk = h.footage("SaveClip_4255", "jpg"); junk.parentFolder = pasta; // не используется
+  const lost = h.footage("IMG_2754", "mov", { footageMissing: true }); use(lost);
+  const bin = new h.FolderItem("AE Assistant · Библиотека"); bin.parentFolder = h.root;
+  const libIt = h.footage("из библиотеки", "mp4"); libIt.parentFolder = bin; use(libIt);
+  const args = { dest, mainName: "Main", template: TEMPLATE, keep: ["AE Assistant · Библиотека"], deep: true, overlays: true, dedupe: true, unused: "archive", emptyFolders: true };
+
+  const scan = h.run("ae.projectScan", args);
+  assert.equal(scan.ok, true);
+  assert.equal(scan.duplicates, 1); assert.equal(scan.unused, 1); assert.equal(scan.missing, 1); assert.equal(scan.looseFolders, 1);
+  assert.equal(scan.toSort, 6, JSON.stringify(scan.by)); // clip, png, glare, cp1, junk, lost (дубль не считаем)
+  assert.equal([...h.root.list].length > 0, true);
+
+  const r = h.run("ae.projectCleanup", args);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.merged, 1); assert.equal(r.relinked, 1); assert.equal(L2.source, cp1, "слой переключён на оставшийся файл");
+  assert.equal(r.archived, 1); assert.equal(pathOf(junk), "07 Archive/Unused");
+  assert.equal(pathOf(clip), "02 Footage/Video"); assert.equal(pathOf(png), "04 Graphics/PNG"); assert.equal(pathOf(glare), "02 Footage/Overlays");
+  assert.equal(pathOf(cp1), "04 Graphics/PNG"); assert.equal(pathOf(lost), "02 Footage/Video"); assert.equal(r.missing, 1);
+  assert.ok(pasta.removed, "пустая своя папка убрана"); assert.equal(r.foldersRemoved, 1);
+  assert.equal(pathOf(libIt), "AE Assistant · Библиотека", "папку библиотеки не трогаем");
+  assert.equal(pathOf(comp), "01 Comps", "что уже в шаблоне — на месте");
+  assert.equal(h.undo.filter((x) => x.startsWith("begin")).length, 2, "одна отмена на очистку");
+  const again = h.run("ae.projectScan", args);
+  assert.equal(again.toSort + again.unused + again.duplicates + again.looseFolders, 0, "повторная проверка — чисто");
+});
+
+test("навести порядок: «удалить» неиспользуемое — только из проекта; без «из своих папок» их содержимое на месте", () => {
+  const h = makeContext(null);
+  h.run("ae.projectStart", { folders: TEMPLATE, dest: DEST, organize: false, comp: null });
+  const junk = h.footage("unused", "mp4");
+  const mine = new h.FolderItem("Мои"); mine.parentFolder = h.root;
+  const keep = h.footage("keep", "png", { usedIn: [{}] }); keep.parentFolder = mine;
+  const r = h.run("ae.projectCleanup", { dest: { ...DEST, unused: "07 Archive/Unused" }, mainName: "Main", template: TEMPLATE, keep: [], deep: false, unused: "delete", dedupe: true, emptyFolders: true });
+  assert.equal(r.deleted, 1); assert.ok(junk.removed);
+  assert.equal(pathOf(keep), "Мои"); assert.ok(!mine.removed);
+});

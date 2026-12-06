@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { plural } from "../lib/format";
 import { runTool } from "../lib/actions";
 import { useBusy } from "../lib/busy";
 import { MOD, isMac } from "../lib/platform";
 import { setPrefs, usePrefs } from "../lib/store";
-import { COMP_PRESETS, DEFAULT_TEMPLATE, destinations, startArgs } from "../lib/project";
-import { orderLayers, organize, projectStart, safeZone, safeZoneToggle } from "../tools/ae/project";
+import { COMP_PRESETS, DEFAULT_TEMPLATE, destinations, startArgs, tidyArgs } from "../lib/project";
+import { orderLayers, organize, projectCleanup, projectScan, projectStart, safeZone, safeZoneToggle } from "../tools/ae/project";
 import { Slider } from "../ui/Controls";
 import { Seg } from "../ui/ui";
 
@@ -38,6 +39,8 @@ export function ProjectSection() {
 
   return (
     <section className="section project">
+      <TidyPanel />
+
       <div className="panel">
         <div className="panel-title">Старт проекта</div>
         <button className="btn primary big" disabled={busy} onClick={() => runTool(projectStart, startArgs(p.projectMakeComp))}
@@ -121,5 +124,76 @@ export function ProjectSection() {
         )}
       </div>
     </section>
+  );
+}
+
+const KIND_RU: Record<string, string> = { video: "видео", photo: "фото", png: "PNG", vectors: "векторы", music: "музыка", sfx: "SFX", voice: "голос", logos: "логотипы", solids: "solid-ы", overlays: "эффекты-футажи", main: "главная", precomps: "прекомпы" };
+type Scan = { toSort: number; by: Record<string, number>; unused: number; duplicates: number; missing: number; looseFolders: number };
+
+/** Главная кнопка: проверить проект и навести порядок одной отменой. */
+function TidyPanel() {
+  const busy = useBusy();
+  const [deep, setDeep] = useState(true);
+  const [dedupe, setDedupe] = useState(true);
+  const [unused, setUnused] = useState<"keep" | "archive" | "delete">("archive");
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [confirm, setConfirm] = useState(false);
+
+  const check = async () => {
+    const r = await projectScan.run(tidyArgs({ deep, unused, dedupe }));
+    setScan(r.ok && r.data?.ok ? (r.data as unknown as Scan) : null);
+  };
+  useEffect(() => { check(); setConfirm(false); }, [deep, dedupe, unused]);
+
+  const go = async () => {
+    if (unused === "delete" && scan?.unused && !confirm) { setConfirm(true); return; }
+    setConfirm(false);
+    await runTool(projectCleanup, tidyArgs({ deep, unused, dedupe }));
+    check();
+  };
+  const by = scan ? Object.entries(scan.by).map(([k, n]) => `${KIND_RU[k] ?? k} ${n}`).join(" · ") : "";
+  const clean = scan && !scan.toSort && !scan.duplicates && !(unused !== "keep" && scan.unused) && !scan.looseFolders;
+
+  return (
+    <div className="panel tidy">
+      <div className="panel-title">Навести порядок</div>
+      <div className="panel-hint">Весь материал — по папкам шаблона (видео, фото, PNG, звук, эффекты-футажи вроде Glitch и Glare…), мусор — в архив. Одна отмена, с диска ничего не удаляется.</div>
+      {scan && (
+        <ul className="tidy-report">
+          <li className={scan.toSort ? "" : "ok"}><b>{scan.toSort || "✓"}</b> {scan.toSort ? `не разложено${by ? ` — ${by}` : ""}` : "всё разложено"}</li>
+          <li className={scan.unused ? "" : "ok"}><b>{scan.unused || "✓"}</b> {scan.unused ? "не используются ни в одной композиции" : "неиспользуемых нет"}</li>
+          <li className={scan.duplicates ? "" : "ok"}><b>{scan.duplicates || "✓"}</b> {scan.duplicates ? "повторные импорты одного файла" : "дублей нет"}</li>
+          {deep && scan.looseFolders > 0 && <li><b>{scan.looseFolders}</b> {plural(scan.looseFolders, "своя папка", "свои папки", "своих папок")} — разберём, пустые уберём</li>}
+          {scan.missing > 0 && <li className="warn"><b>{scan.missing}</b> файлов не найдено на диске — их не трогаем, ищите значок в окне Project</li>}
+        </ul>
+      )}
+      <div className="toggles">
+        <label className="toggle" title="Разобрать и свои папки (например «Copy Pasta»): материал уйдёт в папки шаблона, опустевшие папки исчезнут. Папки шаблона и библиотеки панели не трогаются">
+          <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /><span className="switch" /> И из своих папок
+        </label>
+        <label className="toggle" title="Один и тот же файл импортирован несколько раз — оставить один, слои переключить на него">
+          <input type="checkbox" checked={dedupe} onChange={(e) => setDedupe(e.target.checked)} /><span className="switch" /> Склеить дубли файлов
+        </label>
+      </div>
+      <Seg value={unused} onChange={setUnused} options={[
+        { value: "archive", label: "Неиспользуемое — в архив", hint: "В папку 07 Archive/Unused: из глаз долой, но в проекте" },
+        { value: "delete", label: "Удалить из проекта", hint: "Как File → Dependencies → Remove Unused Footage. Файлы на диске остаются" },
+        { value: "keep", label: "Не трогать", hint: "Неиспользуемое раскладывается как остальное" },
+      ]} />
+      <div className="row">
+        {confirm ? (
+          <>
+            <span className="panel-hint">Убрать из проекта {scan?.unused} неиспользуемых? Файлы на диске останутся.</span>
+            <button className="btn" onClick={() => setConfirm(false)}>Отмена</button>
+            <button className="btn danger" disabled={busy} onClick={go}>Убрать</button>
+          </>
+        ) : (
+          <>
+            <button className="btn primary big" disabled={busy || !!clean} onClick={go}>{clean ? "Уже порядок ✓" : "Навести порядок"}</button>
+            <button className="btn" disabled={busy} onClick={check} title="Проверить ещё раз">Проверить</button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

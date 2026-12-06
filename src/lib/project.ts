@@ -6,15 +6,15 @@ import { organize, projectStart } from "../tools/ae/project";
 // Шаблон папок проекта (имена — на английском, как в индустрии).
 export const DEFAULT_TEMPLATE = [
   "01 Comps", "01 Comps/Main", "01 Comps/Precomps",
-  "02 Footage", "02 Footage/Video", "02 Footage/Photo",
+  "02 Footage", "02 Footage/Video", "02 Footage/Photo", "02 Footage/Overlays",
   "03 Audio", "03 Audio/Music", "03 Audio/SFX", "03 Audio/Voice",
   "04 Graphics", "04 Graphics/Logos", "04 Graphics/PNG", "04 Graphics/Vectors",
-  "05 Solids & Nulls", "06 Renders", "07 Archive",
+  "05 Solids & Nulls", "06 Renders", "07 Archive", "07 Archive/Unused",
 ];
 
 const LEAF: Record<string, string> = {
   main: "Main", precomps: "Precomps", video: "Video", photo: "Photo", png: "PNG", vectors: "Vectors",
-  music: "Music", sfx: "SFX", voice: "Voice", logos: "Logos", solids: "Solids & Nulls",
+  music: "Music", sfx: "SFX", voice: "Voice", logos: "Logos", solids: "Solids & Nulls", overlays: "Overlays", unused: "Unused",
 };
 
 /** Куда класть каждый вид элементов: самая глубокая папка шаблона с нужным именем, иначе — стандартная. */
@@ -26,6 +26,13 @@ export function destinations(template: string[]): Record<string, string> {
     out[key] = hits[0] ?? DEFAULT_TEMPLATE.find((p) => p.endsWith(leaf))!;
   }
   return out;
+}
+
+/** Аргументы «Навести порядок» из настроек. Папку библиотеки панели не трогаем. */
+export function tidyArgs(o: { deep: boolean; unused: "keep" | "archive" | "delete"; dedupe: boolean }) {
+  const p = getPrefs();
+  return { dest: destinations(p.projectTemplate), mainName: p.compName || "Main Edit v01", template: p.projectTemplate, keep: ["AE Assistant · Библиотека"],
+    deep: o.deep, overlays: true, dedupe: o.dedupe, unused: o.unused, emptyFolders: true };
 }
 
 export const COMP_PRESETS = [

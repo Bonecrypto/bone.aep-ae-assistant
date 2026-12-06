@@ -55,7 +55,10 @@
   var RX_VOICE = /(^|[^a-z])vo([^a-z]|$)|voice|interview|dialog|\u0433\u043e\u043b\u043e\u0441|\u0438\u043d\u0442\u0435\u0440\u0432\u044c\u044e/i;
 
   // В какую папку (ключ из dest) положить элемент корня; null — не трогать.
-  function classify(item, mainName) {
+  // stock elements: glitch, glare, light leaks, film burns, particles, rain, dust, smoke...
+  var RX_OVERLAY = /glitch|glith|glare|flare|leak|film ?tr|transition|particle|rain|snow|dust|smoke|fire|spark|overlay|bokeh|grain|light ?burn|flash/i;
+
+  function classify(item, mainName, overlays) {
     if (item instanceof FolderItem) return lower(item.name) === "solids" ? "solids" : null;
     if (item instanceof CompItem) return lower(item.name) === lower(mainName) ? "main" : "precomps";
     if (!(item instanceof FootageItem)) return null;
@@ -65,6 +68,7 @@
       if (item.hasAudio && !item.hasVideo) kind = "audio"; else return null;
     }
     if ((kind === "png" || kind === "vectors" || kind === "photo") && RX_LOGO.test(name)) return "logos";
+    if (overlays && (kind === "video" || kind === "png" || kind === "photo") && RX_OVERLAY.test(name)) return "overlays";
     if (kind === "audio") {
       if (RX_VOICE.test(name)) return "voice";
       if (RX_MUSIC.test(name)) return "music";
