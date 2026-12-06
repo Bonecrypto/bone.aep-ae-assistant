@@ -503,3 +503,17 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15p
 .sidebar.dense .sb-ico svg { width: 15px; height: 15px; }
 .sidebar.dense .sb-text b { font-size: 11.5px; font-weight: 500; }
 .sidebar.dense .sidebar-group { padding-top: 8px; padding-bottom: 2px; font-size: 9.5px; }
+
+/* меню слева — всегда узкая колонка иконок, название во всплывающей подсказке */
+.nav { width: 48px; padding: 8px 5px; align-items: center; }
+.nav-brand b, .nav-label, .nav-group { display: none; }
+.nav-brand { flex-direction: column; gap: 6px; padding: 0 0 6px; }
+.nav-list { width: 100%; align-items: stretch; }
+.nav-item { justify-content: center; padding: 7px 0; border-radius: 9px; }
+.nav-tile, .nav-tile.plain { width: 20px; height: 20px; }
+.nav-tile svg { width: 18px; height: 18px; }
+.nav-item.on { background: var(--tile-on, var(--surface)); }
+.nav-foot { flex-direction: column; align-items: center; width: 100%; }
+.nav-sep { margin: 5px 6px; }
+.dock.inline { flex-direction: column; align-items: center; padding: 6px 0; }
+@media (max-height: 780px) { .nav-item { padding: 5px 0; } }
