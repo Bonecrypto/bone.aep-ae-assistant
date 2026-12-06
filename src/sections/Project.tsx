@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { plural } from "../lib/format";
 import { runTool } from "../lib/actions";
 import { useBusy } from "../lib/busy";
 import { MOD, isMac } from "../lib/platform";
@@ -130,6 +129,10 @@ export function ProjectSection() {
 const KIND_RU: Record<string, string> = { video: "видео", photo: "фото", png: "PNG", vectors: "векторы", music: "музыка", sfx: "SFX", voice: "голос", logos: "логотипы", solids: "solid-ы", overlays: "эффекты-футажи", main: "главная", precomps: "прекомпы" };
 type Scan = { toSort: number; by: Record<string, number>; unused: number; duplicates: number; missing: number; looseFolders: number };
 
+const Stat = ({ n, label, title, warn }: { n: number; label: string; title?: string; warn?: boolean }) => (
+  <div className={`stat${n ? "" : " zero"}${warn ? " warn" : ""}`} title={title}><b>{n || "✓"}</b><span>{label}</span></div>
+);
+
 /** Главная кнопка: проверить проект и навести порядок одной отменой. */
 function TidyPanel() {
   const busy = useBusy();
@@ -159,13 +162,15 @@ function TidyPanel() {
       <div className="panel-title">Навести порядок</div>
       <div className="panel-hint">Весь материал — по папкам шаблона (видео, фото, PNG, звук, эффекты-футажи вроде Glitch и Glare…), мусор — в архив. Одна отмена, с диска ничего не удаляется.</div>
       {scan && (
-        <ul className="tidy-report">
-          <li className={scan.toSort ? "" : "ok"}><b>{scan.toSort || "✓"}</b> {scan.toSort ? `не разложено${by ? ` — ${by}` : ""}` : "всё разложено"}</li>
-          <li className={scan.unused ? "" : "ok"}><b>{scan.unused || "✓"}</b> {scan.unused ? "не используются ни в одной композиции" : "неиспользуемых нет"}</li>
-          <li className={scan.duplicates ? "" : "ok"}><b>{scan.duplicates || "✓"}</b> {scan.duplicates ? "повторные импорты одного файла" : "дублей нет"}</li>
-          {deep && scan.looseFolders > 0 && <li><b>{scan.looseFolders}</b> {plural(scan.looseFolders, "своя папка", "свои папки", "своих папок")} — разберём, пустые уберём</li>}
-          {scan.missing > 0 && <li className="warn"><b>{scan.missing}</b> файлов не найдено на диске — их не трогаем, ищите значок в окне Project</li>}
-        </ul>
+        <>
+          <div className="stat-tiles">
+            <Stat n={scan.toSort} label="разложить" title={by} />
+            <Stat n={scan.unused} label="не используются" title="Ни в одной композиции" />
+            <Stat n={scan.duplicates} label="дубли" title="Один файл импортирован несколько раз" />
+            {scan.missing > 0 && <Stat n={scan.missing} label="нет файла" warn title="Не найдены на диске — не трогаем, ищите значок в окне Project" />}
+          </div>
+          {by && <div className="chip-row">{Object.entries(scan.by).map(([k, n]) => <span key={k} className="chip ghost">{KIND_RU[k] ?? k} {n}</span>)}</div>}
+        </>
       )}
       <div className="toggles">
         <label className="toggle" title="Разобрать и свои папки (например «Copy Pasta»): материал уйдёт в папки шаблона, опустевшие папки исчезнут. Папки шаблона и библиотеки панели не трогаются">
@@ -183,7 +188,7 @@ function TidyPanel() {
       <div className="row">
         {confirm ? (
           <>
-            <span className="panel-hint">Убрать из проекта {scan?.unused} неиспользуемых? Файлы на диске останутся.</span>
+            <span className="panel-hint keep">Убрать из проекта {scan?.unused} неиспользуемых? Файлы на диске останутся.</span>
             <button className="btn" onClick={() => setConfirm(false)}>Отмена</button>
             <button className="btn danger" disabled={busy} onClick={go}>Убрать</button>
           </>

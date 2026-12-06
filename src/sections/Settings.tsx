@@ -103,7 +103,7 @@ export function SettingsSection() {
           {def.keyUrl ? <button className="link" onClick={() => openUrl(def.keyUrl!)}>Где взять ключ?</button> : <span />}
           <Btn onClick={test}>Проверить связь</Btn>
         </Row>
-        {testing && <div className="panel-hint">{testing}</div>}
+        {testing && <div className="panel-hint keep">{testing}</div>}
         <div className="panel-hint small">Ключ хранится только в этой панели на вашем компьютере. Сейчас: {chatConfig().baseUrl || "адрес не задан"}</div>
       </div>
 
@@ -124,12 +124,12 @@ export function SettingsSection() {
 
       <div className="panel">
         <div className="panel-title">Обновления</div>
-        <div className="panel-hint">Версия {VERSION}{BUILD ? `, сборка ${BUILD}` : " (локальная сборка)"}</div>
+        <div className="panel-hint keep">Версия {VERSION}{BUILD ? `, сборка ${BUILD}` : " (локальная сборка)"}</div>
         <Row between>
           <button className="link" onClick={() => openUrl(`${REPO_URL}/releases`)}>Все релизы</button>
           <Btn primary onClick={check}>Проверить</Btn>
         </Row>
-        {updMsg && <div className="panel-hint">{updMsg}</div>}
+        {updMsg && <div className="panel-hint keep">{updMsg}</div>}
         {releases && releases.length > 0 && (
           <div className="releases">
             {releases.slice(0, 5).map((r) => (

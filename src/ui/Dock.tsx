@@ -65,7 +65,7 @@ function resolve(key: string, libItems: LibItem[]): Entry | null {
   };
 }
 
-export function Dock() {
+export function Dock({ inline = false }: { inline?: boolean } = {}) {
   const { favorites, usage } = usePrefs();
   const lib = useLibrary();
   const busy = useBusy();
@@ -110,7 +110,7 @@ export function Dock() {
   );
 
   return (
-    <nav className="dock" aria-label="Быстрый доступ">
+    <nav className={inline ? "dock inline" : "dock"} aria-label="Быстрый доступ">
       {pinned.length === 0 && often.length === 0 && (
         <div className="dock-empty" title="Отмечайте пресеты звёздочкой — они появятся здесь. Частые действия добавятся сами."><IconStar /></div>
       )}

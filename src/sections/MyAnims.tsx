@@ -79,7 +79,7 @@ export function MyAnimsSection() {
           { value: "playhead", label: "От указателя", hint: "Первый ключ встанет на текущее время" },
         ]} />
         <Toggle on={relative} set={setRelative} label="Позиция — от места слоя" hint="Ключи позиции переносятся как смещение: слой двигается от того места, где стоит, а не прыгает туда, где был исходный" />
-        {!anims.length && <div className="panel-hint">Пока пусто. Сохраните анимацию со слоя — она появится здесь, и её можно будет наложить на любое количество выделенных слоёв.</div>}
+        {!anims.length && <div className="panel-hint keep">Пока пусто. Сохраните анимацию со слоя — она появится здесь, и её можно будет наложить на любое количество выделенных слоёв.</div>}
         <ul className="anim-list">
           {anims.map((a) => (
             <li key={a.id} className="anim-row">

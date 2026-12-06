@@ -43,10 +43,10 @@ export function Sidebar({ title, presets, current, onPick, favKey, iconFor }: { 
           <div key={g.name || "_"}>
             {g.name && <div className="sidebar-group">{g.name}</div>}
             {g.items.map((p) => (
-              <div key={`${g.name}-${p.id}`} className={`sb-item${p.id === current ? " on" : ""}`} onClick={() => onPick(p.id)} role="button" tabIndex={0}
+              <div key={`${g.name}-${p.id}`} className={`sb-item${p.id === current ? " on" : ""}`} title={p.subtitle} onClick={() => onPick(p.id)} role="button" tabIndex={0}
                 onKeyDown={(e) => e.key === "Enter" && onPick(p.id)}>
                 <span className="sb-ico">{(() => { if (iconFor) { const el = iconFor(p); if (el) return el; } const G = glyphFor(favKey, p.id); return G ? <G /> : <span className="sb-dot" />; })()}</span>
-                <span className="sb-text"><b>{p.title}</b><small>{p.subtitle}</small></span>
+                <span className="sb-text"><b>{p.title}</b></span>
                 <button className={`sb-fav${fav(p.id) ? " on" : ""}`} title="В избранное" onClick={(e) => { e.stopPropagation(); toggle(p.id); }}><IconStar /></button>
               </div>
             ))}

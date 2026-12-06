@@ -213,7 +213,7 @@ function Empty({ onPick, note }: { onPick: () => void; note?: string }) {
           <li><b>Превью</b> — файл с тем же именем рядом: <code>Зум.aep</code> + <code>Зум.mp4</code>.</li>
           <li>Папка «Переходы» видна ещё и во вкладке «Переходы».</li>
         </ul>
-        {note && <p className="panel-hint">{note}</p>}
+        {note && <p className="panel-hint keep">{note}</p>}
         <button className="btn primary" onClick={onPick}>Выбрать папку</button>
       </div>
     </section>

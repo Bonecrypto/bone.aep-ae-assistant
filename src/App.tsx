@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { buildCommands } from "./commands";
 import { BUILD, VERSION } from "./config";
 import { callHost, inAE, registerShortcuts } from "./lib/cep";
@@ -20,25 +20,32 @@ import { MyAnimsSection } from "./sections/MyAnims";
 import { Browser } from "./ui/Browser";
 import { Palette } from "./ui/Palette";
 import { Dock } from "./ui/Dock";
-import { IconProject, IconFolder, IconBookmark, IconBraces, IconChat, IconCurve, IconGear, IconLayers, IconPlus, IconSearch, IconSparkles, IconText, IconWave, IconWrench } from "./ui/icons";
+import { IconProject, IconFolder, IconBookmark, IconBraces, IconChat, IconCurve, IconGear, IconHelp, IconLayers, IconPlus, IconSearch, IconSparkles, IconText, IconWave, IconWrench } from "./ui/icons";
 
+// Разделы: цветная плитка-иконка + название; группы — как в списке приложений.
 const TABS = [
-  { id: "project", title: "Старт проекта", icon: IconProject },
-  { id: "library", title: "Библиотека", icon: IconFolder },
-  { id: "ease", title: "Скорость", icon: IconCurve },
-  { id: "myanims", title: "Мои анимации", icon: IconBookmark },
-  { id: "text", title: "Текст", icon: IconText },
-  { id: "transitions", title: "Переходы", icon: IconLayers },
-  { id: "styles", title: "Стили", icon: IconSparkles },
-  { id: "shakes", title: "Тряска", icon: IconWave },
-  { id: "expr", title: "Выражения", icon: IconBraces },
-  { id: "create", title: "Создать", icon: IconPlus },
-  { id: "service", title: "Сервис", icon: IconWrench },
-  { id: "chat", title: "Чат с ассистентом", icon: IconChat },
+  { id: "project", title: "Проект", hint: "Старт проекта и порядок", icon: IconProject, color: "#30d158", group: "" },
+  { id: "library", title: "Библиотека", hint: "Свои шаблоны, пресеты и футажи", icon: IconFolder, color: "#ff9f0a", group: "" },
+  { id: "myanims", title: "Мои анимации", hint: "Сохранить анимацию и наложить на другие слои", icon: IconBookmark, color: "#ff375f", group: "" },
+  { id: "text", title: "Текст", hint: "Появление, вигл, стиль", icon: IconText, color: "#0a84ff", group: "Анимация" },
+  { id: "transitions", title: "Переходы", hint: "Слоёв и сцен", icon: IconLayers, color: "#bf5af2", group: "Анимация" },
+  { id: "ease", title: "Скорость", hint: "Кривые ease", icon: IconCurve, color: "#64d2ff", group: "Анимация" },
+  { id: "shakes", title: "Тряска", hint: "Удары и дрожание", icon: IconWave, color: "#ff453a", group: "Анимация" },
+  { id: "expr", title: "Выражения", hint: "Bounce, wiggle и другие", icon: IconBraces, color: "#ffd60a", group: "Анимация" },
+  { id: "styles", title: "Стили", hint: "Свечение, тени, цвет", icon: IconSparkles, color: "#ff2d92", group: "Графика" },
+  { id: "create", title: "Создать", hint: "Фигуры, счётчики, плашки", icon: IconPlus, color: "#5e5ce6", group: "Графика" },
+  { id: "service", title: "Сервис", hint: "Раскладка, ключи, слои", icon: IconWrench, color: "#8e8e93", group: "Ещё" },
+  { id: "chat", title: "Чат с ИИ", hint: "Сделать словами", icon: IconChat, color: "#ffcc00", group: "Ещё" },
 ] as const;
 
+/** Цвет плитки и его прозрачные оттенки (color-mix во встроенном Chromium AE нет). */
+function tileStyle(hex: string): CSSProperties {
+  const [r, g, b] = hexToRgb(hex).map((x) => Math.round(x * 255));
+  return { "--tile": hex, "--tile-soft": `rgba(${r},${g},${b},.16)`, "--tile-on": `rgba(${r},${g},${b},.14)`, "--tile-line": `rgba(${r},${g},${b},.32)` } as CSSProperties;
+}
+
 export function App() {
-  const { tab, accent, theme, dock } = usePrefs();
+  const { tab, accent, theme, dock, hints } = usePrefs();
   const status = useStatus();
   const sel = useSelection();
   const [palette, setPalette] = useState(false);
@@ -93,24 +100,29 @@ export function App() {
     : inAE() ? "Нет активной композиции" : "Режим браузера";
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <nav className="tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={t.id === current?.id} className={`tab${t.id === current?.id ? " active" : ""}`} title={t.title} onClick={() => goTo(t.id)}>
-              <t.icon />
-            </button>
-          ))}
-        </nav>
-        <div className="top-right">
-          {update && <button className="update-dot" title={`Доступно обновление ${update.version}`} onClick={() => goTo("settings")} />}
-          <button className="round" title={`Поиск действий (${MOD}K)`} onClick={() => setPalette(true)}><IconSearch /></button>
-          <button className={`round${tab === "settings" ? " on" : ""}`} title="Настройки и обновления" onClick={() => goTo("settings")}><IconGear /></button>
-        </div>
-      </header>
-
+    <div className="app" data-hints={hints ? "on" : "off"}>
       <div className="body">
-      {dock && <Dock />}
+      <nav className="nav" aria-label="Разделы">
+        <div className="nav-brand"><span className="nav-logo">A</span><b>Assistant</b></div>
+        <button className="nav-search" title={`Поиск действий (${MOD}K)`} onClick={() => setPalette(true)}><span className="nav-tile plain"><IconSearch /></span><span className="nav-label">Поиск</span></button>
+        <div className="nav-list">
+          {TABS.map((t, i) => (
+            <div key={t.id} className="nav-group-wrap">
+              {t.group && t.group !== TABS[i - 1]?.group && <div className="nav-group">{t.group}</div>}
+              <button className={`nav-item${t.id === current?.id ? " on" : ""}`} title={`${t.title} — ${t.hint}`} onClick={() => goTo(t.id)} style={tileStyle(t.color)}>
+                <span className="nav-tile"><t.icon /></span><span className="nav-label">{t.title}</span>
+              </button>
+            </div>
+          ))}
+          <button className={`nav-item${tab === "settings" ? " on" : ""}`} title="Настройки и обновления" onClick={() => goTo("settings")} style={tileStyle("#8e8e93")}>
+            <span className="nav-tile"><IconGear />{update && <i className="update-dot" />}</span><span className="nav-label">Настройки{update ? " · новое" : ""}</span>
+          </button>
+          {dock && <><div className="nav-group">Избранное</div><Dock inline /></>}
+        </div>
+        <button className={`nav-hints${hints ? " on" : ""}`} title={hints ? "Скрыть пояснения в разделах" : "Показать пояснения в разделах"} onClick={() => setPrefs({ hints: !hints })}>
+          <IconHelp /><span className="nav-label">{hints ? "Пояснения вкл." : "Пояснения"}</span>
+        </button>
+      </nav>
       <main className="main">
         {tab === "settings" && <SettingsSection />}
         {current?.id === "ease" && <EaseSection />}
