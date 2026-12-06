@@ -1,6 +1,6 @@
 {
   "name": "ae-assistant",
-  "version": "0.20.6",
+  "version": "0.20.7",
   "private": true,
   "type": "module",
   "description": "AE Assistant — CEP-панель для Adobe After Effects: ИИ-чат и быстрые действия",

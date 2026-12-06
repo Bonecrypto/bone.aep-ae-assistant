@@ -24,6 +24,8 @@
     var hasX = false, n = { i: p.propertyIndex, m: p.matchName };
     try { hasX = p.canSetExpression && p.expression !== ""; } catch (e) {}
     if (onlyAnimated && !p.numKeys && !hasX) return null;
+    // эффекты: параметры по умолчанию не нужны (addProperty и так их ставит), меньше ошибок при наложении
+    if (st.fx && !p.numKeys && !hasX) { try { if (p.isModified === false) return null; } catch (e0) {} }
     if (hasX) { n.x = p.expression; n.xe = p.expressionEnabled; }
     if (p.numKeys) {
       n.k = [];
@@ -67,7 +69,7 @@
     var effects = 0, animators = 0;
     if (args.effects !== false) {
       var fx = L.property("ADBE Effect Parade");
-      if (fx && fx.numProperties) { var f = capGroup(fx, st, false); effects = f.c.length; groups.push(f); }
+      if (fx && fx.numProperties) { st.fx = true; var f = capGroup(fx, st, false); st.fx = false; effects = f.c.length; groups.push(f); }
     }
     var tp = L.property("ADBE Text Properties");
     if (tp) {
@@ -81,7 +83,9 @@
       markers.push({ c: mv.comment, d: mv.duration, edge: out ? "out" : "in", t: out ? t - L.outPoint : t - L.inPoint });
     }
     if (!groups.length && !markers.length) return fail("NOTHING_TO_SAVE");
-    return { ok: true, anim: { v: 1, from: L.name, text: !!tp, groups: groups, markers: markers,
+    var anchor = null;
+    try { anchor = copyArr(tr.property("ADBE Anchor Point").valueAtTime(L.inPoint, false)); } catch (e7) {}
+    return { ok: true, anim: { v: 1, from: L.name, text: !!tp, anchor: anchor, groups: groups, markers: markers,
       stats: { props: st.props, keys: st.keys, effects: effects, animators: animators, markers: markers.length } } };
   };
 
@@ -93,14 +97,23 @@
   }
 
   // ctx = { shift, base: {matchName: [srcBase, dstValue]}, fails }
+  // точка эффекта (центр, позиция в Transform и т.п.) задана в координатах исходного слоя:
+  // переносим её относительно опорной точки, иначе слой съезжает туда, где был исходный
+  function fxPoint(p, v, ctx) {
+    if (!ctx.inFx || !ctx.da || !(v instanceof Array) || !animSpatial(p)) return v;
+    var o = [];
+    for (var j = 0; j < v.length; j++) o.push(j < ctx.da.length ? v[j] + ctx.da[j] : v[j]);
+    return o;
+  }
+
   function putProp(p, n, ctx) {
     try {
       if (n.k) {
+        var rel = ctx.relative && (ANIM_POS[n.m] || n.m === "ADBE Anchor Point") && !ctx.inFx && !ctx.inText, d = null;
+        if (rel && n.k.length) d = [n.k[0].v, p.valueAtTime(ctx.now, false)];
         for (var r = p.numKeys; r >= 1; r--) p.removeKey(r);
-        var rel = ctx.relative && ANIM_POS[n.m], d = null;
-        if (rel) { var b0 = n.k[0].v, now = p.valueAtTime(ctx.now, false); d = n.k.length ? [b0, now] : null; }
         for (var k = 0; k < n.k.length; k++) {
-          var v = n.k[k].v;
+          var v = fxPoint(p, n.k[k].v, ctx);
           if (d) v = (v instanceof Array) ? (function (a, b, c) { var o = []; for (var j = 0; j < a.length; j++) o.push(c[j] + a[j] - b[j]); return o; })(v, d[0], d[1]) : d[1] + v - d[0];
           p.setValueAtTime(ctx.shift + n.k[k].t, v);
         }
@@ -113,7 +126,7 @@
         }
       } else if (n.v !== undefined) {
         if (p.numKeys) for (var r2 = p.numKeys; r2 >= 1; r2--) p.removeKey(r2);
-        p.setValue(n.v);
+        p.setValue(fxPoint(p, n.v, ctx));
       }
       if (n.x !== undefined && p.canSetExpression) { p.expression = n.x; p.expressionEnabled = n.xe !== false; }
     } catch (e) { ctx.fails++; }
@@ -150,7 +163,13 @@
         var L = layers[i];
         if (L.locked) { locked++; continue; }
         var shift = args.at === "playhead" ? comp.time - (first.v === null ? 0 : first.v) : L.inPoint;
-        var ctx = { shift: shift, now: comp.time, relative: args.relative !== false, fails: 0 };
+        var ctx = { shift: shift, now: comp.time, relative: args.relative !== false, fails: 0, da: null };
+        if (A.anchor) {
+          try {
+            var an = L.property("ADBE Transform Group").property("ADBE Anchor Point").valueAtTime(comp.time, false);
+            ctx.da = []; for (var q = 0; q < Math.min(an.length, A.anchor.length); q++) ctx.da.push(an[q] - A.anchor[q]);
+          } catch (e9) { ctx.da = null; }
+        }
         var tp = L.property("ADBE Text Properties"), did = false;
         for (var j = 0; j < A.groups.length; j++) {
           var n = A.groups[j], target = null;
@@ -160,6 +179,7 @@
           if (n.m === "ADBE Transform Group" && n.sep) {
             for (var c = 0; c < n.c.length; c++) if (ANIM_POS[n.c[c].m] && n.c[c].m !== "ADBE Position") { try { target.property("ADBE Position").dimensionsSeparated = true; } catch (e) {} break; }
           }
+          ctx.inFx = n.m === "ADBE Effect Parade"; ctx.inText = !!n.text; // строка
           putGroup(target, n, ctx); did = true;
         }
         var ms = A.markers || [];

@@ -875,6 +875,24 @@ test("мои анимации: снять со слоя и наложить на
   assert.deepEqual(c.property("ADBE Transform Group").property("ADBE Position").keys.map((k) => [k.t, k.v]), [[4, [100, 500]], [5, [300, 500]]]);
 });
 
+test("мои анимации: точки эффектов и опорная точка — от места нового слоя, слой не съезжает", () => {
+  const h = makeContext([]);
+  const src = h.comp.attach(h.makeText("S", { text: "abc" }));
+  src.property("ADBE Transform Group").property("ADBE Anchor Point").value = [100, -20];
+  const tf = src.property("ADBE Effect Parade").addProperty("ADBE Geometry2");
+  tf.property(1).value = [110, -20]; tf.property(2).value = [130, -10];
+  h.comp.list.forEach((l) => { l.selected = l === src; });
+  const anim = JSON.parse(JSON.stringify(h.run("ae.animCapture", {}).anim));
+  const dst = h.comp.attach(h.makeText("D", { text: "длинный текст" }));
+  dst.property("ADBE Transform Group").property("ADBE Anchor Point").value = [400, -30];
+  dst.property("ADBE Transform Group").property("ADBE Position").value = [700, 900];
+  h.comp.list.forEach((l) => { l.selected = l === dst; });
+  assert.equal(h.run("ae.animApply", { anim, at: "layer", relative: true }).ok, true);
+  const t2 = dst.property("ADBE Effect Parade").property(1);
+  assert.deepEqual(t2.property(1).value, [410, -30]); assert.deepEqual(t2.property(2).value, [430, -20]);
+  assert.deepEqual(dst.property("ADBE Transform Group").property("ADBE Position").value, [700, 900]);
+});
+
 test("мои анимации: пустой слой — понятная ошибка", () => {
   const h = makeContext([]);
   h.comp.attach(new h.Layer({ name: "X" }));
