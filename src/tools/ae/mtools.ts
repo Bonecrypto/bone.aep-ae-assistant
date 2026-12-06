@@ -39,7 +39,7 @@ export const unprecompose = hostTool<{ scope: "selected" | "all"; recursive: boo
   mutates: true,
   toArgs: (i) => ({ ...i, holderName: "Прекомп" }),
   done: (r) => {
-    const skipped = [Number(r.remap) && `с Time Remap: ${r.remap}`, Number(r.stretch) && `с другой скоростью: ${r.stretch}`, Number(r.effects) && `с эффектами: ${r.effects}`].filter(Boolean);
+    const skipped = [Number(r.remap) && `с Time Remap: ${r.remap}`, Number(r.stretch) && `с другой скоростью: ${r.stretch}`, Number(r.effects) && `с эффектами: ${r.effects}`, Number(r.hidden) && `не видных в прекомпе слоёв: ${r.hidden}`].filter(Boolean);
     return `Распаковано прекомпов: ${Number(r.precomps) || 0}, слоёв: ${Number(r.layers) || 0}${Number(r.removedComps) ? `, удалено композиций: ${r.removedComps}` : ""}${skipped.length ? ` · пропущено ${skipped.join(", ")}` : ""}.${undoHint}`;
   },
 });

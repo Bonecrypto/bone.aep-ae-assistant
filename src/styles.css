@@ -435,3 +435,24 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15p
 .stat.zero b { color: #30d158; font-size: 18px; }
 .stat.warn b { color: var(--error); }
 .sidebar { width: 210px; }
+
+/* компактнее: всё помещается без прокрутки */
+.sb-item { padding: 4px 8px; }
+.sidebar-group.fold { width: 100%; cursor: pointer; text-align: left; border-radius: 8px; padding: 8px 6px; }
+.sidebar-group.fold:hover { color: var(--text); background: var(--surface); }
+.sidebar-group.fold::after { display: none; }
+.sidebar-group.fold em { margin-left: auto; font-style: normal; font-size: 10px; min-width: 18px; text-align: center; padding: 1px 5px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+.sidebar-group.fold.open em { background: none; }
+.fold-head { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+.fold-chev { font-style: normal; color: var(--muted); font-size: 11px; }
+.panel.folded { padding-bottom: 10px; }
+.panel.folded .fold-head { margin-bottom: 0; }
+@media (max-height: 780px) {
+  .nav { gap: 2px; padding-top: 8px; }
+  .nav-brand { padding-bottom: 4px; }
+  .nav-search, .nav-item { padding: 3px 6px; }
+  .nav-tile { width: 26px; height: 26px; border-radius: 8px; }
+  .nav-tile svg { width: 14px; height: 14px; }
+  .nav-group { padding: 6px 8px 2px; }
+  .nav-list { gap: 1px; }
+}

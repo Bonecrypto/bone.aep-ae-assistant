@@ -33,6 +33,19 @@
 
   function effectCount(layer) { var fx = layer.property("ADBE Effect Parade"); return fx ? fx.numProperties : 0; }
 
+  // copyToComp does not say where the copy lands (top in old AE, above the selection in
+  // newer ones) - find it by a temporary unique comment instead of comp.layer(1).
+  function copyLayerTo(src, comp, key) {
+    var old = src.comment, mark = "AEA copy " + key + " " + new Date().getTime();
+    src.comment = mark;
+    try { src.copyToComp(comp); } finally { src.comment = old; }
+    for (var i = 1; i <= comp.numLayers; i++) {
+      var L = comp.layer(i);
+      if (L.comment === mark) { L.comment = old; return L; }
+    }
+    return null;
+  }
+
   // Распаковать один прекомп-слой. Возвращает новые слои (для рекурсии) или null, если пропущен.
   function unpackOne(comp, pre, args, stat, tag) {
     if (pre.timeRemapEnabled) { stat.remap++; return null; }
@@ -47,7 +60,8 @@
       var ftr = pre.property("ADBE Transform Group"), htr = holder.property("ADBE Transform Group");
       var all = TR_PROPS.concat(["ADBE Opacity"]), bad = { n: 0 };
       for (i = 0; i < all.length; i++) copyProp(ftr.property(all[i]), htr.property(all[i]), bad);
-      if (pre.parent) holder.parent = pre.parent;
+      // values copied from the precomp are already relative to its parent - link WITHOUT compensation
+      if (pre.parent) holder.setParentWithJump(pre.parent);
       holder.inPoint = pre.inPoint; holder.outPoint = pre.outPoint;
       holder.moveBefore(pre);
     }
@@ -55,21 +69,24 @@
     var map = {}, made = [];
     for (i = 1; i <= inner.numLayers; i++) {
       var src = inner.layer(i);
-      src.copyToComp(comp);
-      var nl = comp.layer(1);
+      var nl = copyLayerTo(src, comp, tag + "-" + i);
+      if (!nl) { stat.lost++; continue; }
       nl.startTime = src.startTime + offset;
       var nin = Math.max(src.inPoint + offset, pre.inPoint), nout = Math.min(src.outPoint + offset, pre.outPoint);
       if (nin >= nout) { nl.remove(); stat.hidden++; continue; } // этот слой в прекомпе не был виден
       nl.inPoint = nin; nl.outPoint = nout;
-      nl.moveBefore(holder || pre);
+      var anchor = holder || pre;
+      if (nl.index !== anchor.index) nl.moveBefore(anchor);
       map[src.index] = nl;
       made.push({ layer: nl, src: src });
     }
     // родители внутри прекомпа сохраняются, остальные цепляются к null
     for (i = 0; i < made.length; i++) {
       var L = made[i].layer, sp = made[i].src.parent;
-      if (sp && map[sp.index]) L.parent = map[sp.index];
-      else if (holder && needHolder) L.parent = holder;
+      // copied values are in the space of the precomp: plain "parent =" would compensate and keep them
+      // at precomp coordinates in this comp (text flies off frame when the precomp is scaled/moved)
+      if (sp && map[sp.index]) L.setParentWithJump(map[sp.index]);
+      else if (holder && needHolder) L.setParentWithJump(holder);
       if (fade) {
         var op = L.property("ADBE Transform Group").property("ADBE Opacity");
         if (canChain(op)) chainExpression(op, "return value * thisComp.layer(" + quote(holder.name) + ").transform.opacity / 100;");
@@ -94,7 +111,7 @@
     if (args.scope === "all") for (i = 1; i <= comp.numLayers; i++) pool.push(comp.layer(i));
     for (i = 0; i < pool.length; i++) if (pool[i].source instanceof CompItem && !pool[i].locked) queue.push(pool[i]);
     if (!queue.length) return fail("NO_PRECOMP");
-    var stat = { precomps: 0, layers: 0, hidden: 0, remap: 0, stretch: 0, effects: 0, foreign: 0, removedComps: 0, comps: [] };
+    var stat = { precomps: 0, layers: 0, hidden: 0, lost: 0, remap: 0, stretch: 0, effects: 0, foreign: 0, removedComps: 0, comps: [] };
     undoable(args.undoName, function () {
       var depth = 0, n = 0;
       while (queue.length && depth < 6) {

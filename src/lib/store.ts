@@ -33,6 +33,7 @@ export type Prefs = {
   animControl: "tr" | "marker" | "keys";
   trMigrated?: boolean;
   hints: boolean;
+  folds: Record<string, boolean>;
   variants: Record<string, { name: string; values: Record<string, any> }[]>;
   sttProvider: "groq" | "openai" | "custom";
   sttKey: string;
@@ -80,6 +81,7 @@ const defaults: Prefs = {
   dock: true,
   animControl: "tr",
   hints: false,
+  folds: {},
   variants: {},
   sttProvider: "groq",
   sttKey: "",

@@ -6,6 +6,7 @@ import { setStatus } from "../lib/store";
 import { addAnim, animSummary, exportJson, importJson, removeAnim, renameAnim, useAnims, type Anim, type SavedAnim } from "../lib/myanims";
 import { animApply, animCapture } from "../tools/ae/anims";
 import { Seg } from "../ui/ui";
+import { Fold } from "../ui/Fold";
 
 const Toggle = ({ on, set, label, hint }: { on: boolean; set: (v: boolean) => void; label: string; hint: string }) => (
   <label className="toggle" title={hint}><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /><span className="switch" /> {label}</label>
@@ -62,15 +63,14 @@ export function MyAnimsSection() {
 
   return (
     <section className="section myanims">
-      <div className="panel">
-        <div className="panel-title">Сохранить анимацию со слоя</div>
+      <Fold id="anims.save" title="Сохранить анимацию со слоя">
         <div className="panel-hint">Выделите слой с готовой анимацией — сохранятся ключи и выражения трансформации, эффекты, текстовые аниматоры и маркеры (TR In / TR Out). Сам текст и позиция слоя не меняются.</div>
         <label className="field"><span>Имя</span>
           <input value={name} placeholder={sel.selected ? "по имени слоя" : "выделите слой"} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") capture(); }} />
         </label>
         <Toggle on={effects} set={setEffects} label="Вместе с эффектами" hint="Эффекты слоя со всеми настройками (Glow, Light Sweep, ползунки выражений…)" />
         <div className="row"><button className="btn primary" disabled={busy || !sel.selected} onClick={capture}>Сохранить</button></div>
-      </div>
+      </Fold>
 
       <div className="panel">
         <div className="panel-title">Мои анимации{anims.length ? ` · ${anims.length}` : ""}</div>

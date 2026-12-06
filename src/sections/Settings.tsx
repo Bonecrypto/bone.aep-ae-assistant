@@ -11,6 +11,7 @@ import { isMac } from "../lib/platform";
 import { STT, type SttProvider } from "../lib/stt";
 import { copyText } from "../lib/clipboard";
 import { callHost } from "../lib/cep";
+import { Fold } from "../ui/Fold";
 
 const ACCENTS = ["#9f18ec", "#0a84ff", "#ff6b2c", "#e0245e", "#30b06f", "#6e5cff", "#c8a24a"];
 
@@ -55,8 +56,7 @@ export function SettingsSection() {
 
   return (
     <section className="section settings">
-      <div className="panel">
-        <div className="panel-title">Оформление</div>
+      <Fold id="set.look" title="Оформление">
         <div className="swatches">
           {ACCENTS.map((c) => <button key={c} className={`swatch${p.accent === c ? " on" : ""}`} style={{ background: c }} title={c} onClick={() => setPrefs({ accent: c })} />)}
         </div>
@@ -65,10 +65,9 @@ export function SettingsSection() {
           <input type="checkbox" checked={p.dock} onChange={(e) => setPrefs({ dock: e.target.checked })} />
           <span className="switch" /> Панель быстрого доступа слева
         </label>
-      </div>
+      </Fold>
 
-      <div className="panel">
-        <div className="panel-title">Как ставить анимации</div>
+      <Fold id="set.anim" title="Как ставить анимации">
         <Seg value={p.animControl} onChange={(v) => setPrefs({ animControl: v })} options={[
           { value: "tr", label: "TR In / TR Out", hint: "Как в Animation Composer: появление — от начала слоя до маркера «TR In», исчезание — начинается на «TR Out»" },
           { value: "marker", label: "Полоса с длительностью", hint: "Маркер-полоса от начала анимации: тянешь конец — меняется длительность" },
@@ -82,10 +81,9 @@ export function SettingsSection() {
               : "Переходы слоёв ставятся ключами. Текст и тряска всё равно управляются маркером."}
           {" "}Каскад по нескольким слоям всегда ставится полосой — у каждого слоя свой сдвиг.
         </div>
-      </div>
+      </Fold>
 
-      <div className="panel">
-        <div className="panel-title">ИИ-модель для чата</div>
+      <Fold id="set.ai" title="ИИ-модель для чата" open={false}>
         <Seg value={p.chatProvider} onChange={(v: ProviderId) => setPrefs({ chatProvider: v, chatModel: "", chatBaseUrl: "" })}
           options={(Object.keys(PROVIDERS) as ProviderId[]).map((id) => ({ value: id, label: PROVIDERS[id].title, hint: PROVIDERS[id].hint }))} />
         <div className="panel-hint">{def.hint}</div>
@@ -105,10 +103,9 @@ export function SettingsSection() {
         </Row>
         {testing && <div className="panel-hint keep">{testing}</div>}
         <div className="panel-hint small">Ключ хранится только в этой панели на вашем компьютере. Сейчас: {chatConfig().baseUrl || "адрес не задан"}</div>
-      </div>
+      </Fold>
 
-      <div className="panel">
-        <div className="panel-title">Субтитры — распознавание речи</div>
+      <Fold id="set.stt" title="Субтитры — распознавание речи" open={false}>
         <Seg value={p.sttProvider} onChange={(v: SttProvider) => setPrefs({ sttProvider: v, sttModel: "", sttBaseUrl: "" })}
           options={(Object.keys(STT) as SttProvider[]).map((id) => ({ value: id, label: STT[id].title, hint: STT[id].hint }))} />
         <div className="panel-hint">{STT[p.sttProvider].hint}</div>
@@ -118,12 +115,11 @@ export function SettingsSection() {
         <label className="field"><span>Модель</span><input value={p.sttModel} placeholder={STT[p.sttProvider].model} onChange={(e) => setPrefs({ sttModel: e.target.value.trim() })} /></label>
         <label className="field"><span>Ключ</span><input type="password" value={p.sttKey} placeholder="API-ключ" autoComplete="off" onChange={(e) => setPrefs({ sttKey: e.target.value.trim() })} /></label>
         {STT[p.sttProvider].keyUrl && <button className="link" onClick={() => openUrl(STT[p.sttProvider].keyUrl!)}>Где взять ключ?</button>}
-      </div>
+      </Fold>
 
       <ErrorLog />
 
-      <div className="panel">
-        <div className="panel-title">Обновления</div>
+      <Fold id="set.upd" title="Обновления">
         <div className="panel-hint keep">Версия {VERSION}{BUILD ? `, сборка ${BUILD}` : " (локальная сборка)"}</div>
         <Row between>
           <button className="link" onClick={() => openUrl(`${REPO_URL}/releases`)}>Все релизы</button>
@@ -140,7 +136,7 @@ export function SettingsSection() {
             ))}
           </div>
         )}
-      </div>
+      </Fold>
     </section>
   );
 }

@@ -97,13 +97,17 @@ export class Layer {
   }
   property(n) { return this.groups[n] ?? null; }
   sourceRectAtTime() { return this.rect; }
-  setParentWithJump(p) { this.parent = p; }
+  setParentWithJump(p) { this.parent = p; this.jumped = true; }
   moveBefore(other) { this.movedBefore = other; if (this.comp && other && this.comp.list.includes(other)) { const L = this.comp.list; L.splice(L.indexOf(this), 1); L.splice(L.indexOf(other), 0, this); } }
   moveAfter(other) { if (this.comp) { const L = this.comp.list; L.splice(L.indexOf(this), 1); L.splice(L.indexOf(other) + 1, 0, this); } }
   moveToBeginning() { this.atTop = true; }
   copyToComp(comp) {
     const c = new this.constructor({ name: this.name });
-    Object.assign(c, { startTime: this.startTime, inPoint: this.inPoint, outPoint: this.outPoint, source: this.source, nullLayer: this.nullLayer });
+    Object.assign(c, { startTime: this.startTime, inPoint: this.inPoint, outPoint: this.outPoint, source: this.source, nullLayer: this.nullLayer, comment: this.comment ?? "" });
+    c.selected = false;
+    // как в новых AE: копия встаёт над первым выделенным слоем, а не обязательно наверх
+    const anchor = comp.list.find((l) => l.selected && !l.removed);
+    if (comp.copyAboveSelected && anchor) { c.comp = comp; comp.list.splice(comp.list.indexOf(anchor), 0, c); return c; }
     comp.attach(c, true); return c;
   }
   remove() { this.removed = true; if (this.comp) this.comp.list = this.comp.list.filter((l) => l !== this); }

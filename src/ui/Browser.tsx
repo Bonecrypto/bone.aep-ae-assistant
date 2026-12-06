@@ -35,14 +35,22 @@ export function Sidebar({ title, presets, current, onPick, favKey, iconFor }: { 
     if (!grp) { grp = { name: g, items: [] }; groups.push(grp); }
     grp.items.push(p);
   }
+  // длинный список: открыта одна группа (с текущим пресетом), остальные — заголовком с числом
+  const named = groups.filter((g) => g.name && g.name !== "Избранное");
+  const accordion = presets.length > 14 && named.length > 1;
+  const curGroup = presets.find((p) => p.id === current)?.group ?? "";
+  const [openG, setOpenG] = useState<string | null>(null);
+  const isOpen = (g: string) => !accordion || g === "Избранное" || !g || g === (openG ?? curGroup);
   return (
     <aside className="sidebar">
       <div className="sidebar-head"><span>{title}</span><em>{presets.length}</em></div>
       <div className="sidebar-list">
         {groups.map((g) => (
           <div key={g.name || "_"}>
-            {g.name && <div className="sidebar-group">{g.name}</div>}
-            {g.items.map((p) => (
+            {g.name && (accordion && g.name !== "Избранное"
+              ? <button className={`sidebar-group fold${isOpen(g.name) ? " open" : ""}`} onClick={() => setOpenG(g.name)}>{g.name}<em>{isOpen(g.name) ? "▾" : g.items.length}</em></button>
+              : <div className="sidebar-group">{g.name}</div>)}
+            {isOpen(g.name) && g.items.map((p) => (
               <div key={`${g.name}-${p.id}`} className={`sb-item${p.id === current ? " on" : ""}`} title={p.subtitle} onClick={() => onPick(p.id)} role="button" tabIndex={0}
                 onKeyDown={(e) => e.key === "Enter" && onPick(p.id)}>
                 <span className="sb-ico">{(() => { if (iconFor) { const el = iconFor(p); if (el) return el; } const G = glyphFor(favKey, p.id); return G ? <G /> : <span className="sb-dot" />; })()}</span>

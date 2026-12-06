@@ -651,6 +651,19 @@ test("распаковка как из Premiere: без лишнего null, в�
   assert.equal(h.ctx.app.project.itemByID(inner.id), null);
 });
 
+test("распаковка в новом AE: копия встаёт не наверх — находим её по метке, чужие слои не трогаем", () => {
+  const { h, pre, t1 } = precompScene();
+  h.comp.copyAboveSelected = true;
+  const other = h.comp.attach(new h.Layer({ name: "Чужой" }), true); // наверху, не выделен
+  other.selected = false; Object.assign(other, { startTime: 0, inPoint: 0, outPoint: 10 });
+  pre.selected = true; t1.comment = "моя заметка";
+  const r = h.run("ae.unprecompose", { scope: "all", recursive: true, removeLayer: true, removeComps: true, holderName: "Прекомп" });
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.layers, 2); assert.equal(r.lost, 0);
+  assert.deepEqual(h.comp.list.map((l) => l.name), ["Чужой", "Заголовок", "Подпись"]);
+  assert.deepEqual([other.startTime, other.inPoint, other.outPoint], [0, 0, 10], "чужой слой не тронут");
+  assert.equal(h.comp.list[1].comment, "моя заметка"); assert.equal(t1.comment, "моя заметка", "метка убрана");
+});
+
 test("распаковка: затухание прекомпа переходит выражением, масштаб — через null", () => {
   const { h, tr } = precompScene();
   tr.property("ADBE Opacity").setValueAtTime(2.5, 0); tr.property("ADBE Opacity").setValueAtTime(3, 100);
@@ -663,6 +676,7 @@ test("распаковка: затухание прекомпа переходи
   assert.deepEqual(plain(holder.property("ADBE Transform Group").property("ADBE Scale").value), [50, 50, 100]);
   const title = h.comp.list.find((l) => l.name === "Заголовок");
   assert.equal(title.parent, holder);
+  assert.equal(title.jumped, true, "к null — без компенсации, иначе текст уезжает в координаты прекомпа");
   assert.match(title.property("ADBE Transform Group").property("ADBE Opacity").expression, /thisComp\.layer\(.*\)\.transform\.opacity/);
 });
 
@@ -679,7 +693,7 @@ test("распаковка: родители внутри прекомпа со�
   const names = h.comp.list.map((l) => l.name);
   assert.ok(names.includes("Глубоко") && !names.includes("Вложенный"), names.join(", "));
   const sub = h.comp.list.find((l) => l.name === "Подпись"), head = h.comp.list.find((l) => l.name === "Заголовок");
-  assert.equal(sub.parent, head);
+  assert.equal(sub.parent, head); assert.equal(sub.jumped, true);
 });
 
 test("распаковка: Time Remap и эффекты — пропуск с понятной причиной; только выделенные", () => {

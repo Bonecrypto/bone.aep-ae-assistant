@@ -7,6 +7,7 @@ import { COMP_PRESETS, DEFAULT_TEMPLATE, destinations, startArgs, tidyArgs } fro
 import { orderLayers, organize, projectCleanup, projectScan, projectStart, safeZone, safeZoneToggle } from "../tools/ae/project";
 import { Slider } from "../ui/Controls";
 import { Seg } from "../ui/ui";
+import { Fold } from "../ui/Fold";
 
 const ZONES = [
   { kind: "reels", label: "Reels", name: "PA Safe Reels" },
@@ -40,8 +41,7 @@ export function ProjectSection() {
     <section className="section project">
       <TidyPanel />
 
-      <div className="panel">
-        <div className="panel-title">Старт проекта</div>
+      <Fold id="project.start" title="Старт проекта" open={false}>
         <button className="btn primary big" disabled={busy} onClick={() => runTool(projectStart, startArgs(p.projectMakeComp))}
           title="Папки по шаблону + главная композиция + раскладка того, что уже в проекте. Повторно ничего не дублирует">
           Подготовить проект
@@ -84,10 +84,9 @@ export function ProjectSection() {
             <button className="link" onClick={() => setPrefs({ projectTemplate: DEFAULT_TEMPLATE })}>Вернуть стандартный</button>
           </div>
         )}
-      </div>
+      </Fold>
 
-      <div className="panel">
-        <div className="panel-title">Безопасные зоны</div>
+      <Fold id="project.zones" title="Безопасные зоны" open={false}>
         <div className="panel-hint">Направляющий слой (Guide Layer): виден, пока работаешь, и не попадает в рендер. Ставится в активную композицию.</div>
         <div className="chip-row">
           {ZONES.map((z) => <button key={z.kind} className="chip" disabled={busy} onClick={() => runTool(safeZone, { kind: z.kind, name: z.name })}>{z.label}</button>)}
@@ -98,10 +97,9 @@ export function ProjectSection() {
           <button className="btn danger" onClick={() => runTool(safeZoneToggle, { action: "delete" })}>Удалить</button>
         </div>
         <div className="panel-hint small">Reels — по гайдам Instagram; TikTok и Shorts — ориентировочно, интерфейсы приложений меняются.</div>
-      </div>
+      </Fold>
 
-      <div className="panel">
-        <div className="panel-title">Порядок слоёв по времени</div>
+      <Fold id="project.order" title="Порядок слоёв по времени" open={false}>
         <div className="panel-hint">Клипы из Premiere лежат вразнобой — выстроим их «лесенкой» по времени начала.</div>
         <Seg value={p.orderDirection} onChange={(v) => setPrefs({ orderDirection: v })} options={[{ value: "down", label: "Ранние сверху ↘" }, { value: "up", label: "Ранние снизу ↗" }]} />
         <Seg value={p.orderAudio} onChange={(v) => setPrefs({ orderAudio: v })} options={[{ value: "bottom", label: "Звук вниз" }, { value: "together", label: "Вместе" }, { value: "top", label: "Звук наверх" }]} />
@@ -121,7 +119,7 @@ export function ProjectSection() {
             <li><b>Убрать лишнее из вида:</b> пометить слои «Shy» и включить кнопку Shy в таймлайне; аудио-копии можно сразу отправить вниз — «Звук вниз».</li>
           </ul>
         )}
-      </div>
+      </Fold>
     </section>
   );
 }
