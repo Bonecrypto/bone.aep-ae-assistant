@@ -124,6 +124,43 @@
     return r;
   }
 
+  /*
+   * Свойства с ключами для инструментов кривых и ключей.
+   * selectedProperties в AE 27 при выделении в Graph Editor бывает неполным, а при разделённой
+   * позиции содержит общий Position (на нём ключей нет). Поэтому обходим всё дерево слоя
+   * и берём каждое свойство, где есть выделенные ключи (X / Y / Z Position по отдельности),
+   * плюс выделенные свойства без выделенных ключей (для режима "все ключи").
+   */
+  function walkKeyed(group, layer, out, depth) {
+    if (depth > 12) return;
+    var n = 0;
+    try { n = group.numProperties; } catch (e) { return; }
+    for (var i = 1; i <= n; i++) {
+      var c = null;
+      try { c = group.property(i); } catch (e2) { c = null; }
+      if (!c) continue;
+      if (c.propertyType === PropertyType.PROPERTY) {
+        try {
+          if (!c.dimensionsSeparated && c.canVaryOverTime && c.numKeys > 0 && c.selectedKeys.length) out.push({ layer: layer, prop: c });
+        } catch (e3) {}
+      } else {
+        walkKeyed(c, layer, out, depth + 1);
+      }
+    }
+  }
+
+  function keyedProps(layers) {
+    var r = [], i;
+    for (i = 0; i < layers.length; i++) walkKeyed(layers[i], layers[i], r, 0);
+    var sel = selectedProps(layers);
+    for (i = 0; i < sel.length; i++) {
+      var p = sel[i].prop, has = false;
+      try { has = p.dimensionsSeparated || (p.numKeys > 0 && p.selectedKeys.length > 0); } catch (e) { has = true; }
+      if (!has) r.push(sel[i]);
+    }
+    return r;
+  }
+
   function propByPath(layer, path) {
     var p = layer;
     for (var i = 0; i < path.length && p; i++) p = p.property(path[i]);

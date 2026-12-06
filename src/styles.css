@@ -496,3 +496,10 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15p
 .sb-item.on .sb-ico { color: var(--accent-text); }
 .sb-item.on .sb-text b { font-weight: 600; }
 .sidebar-head { padding-top: 12px; }
+
+/* длинные списки (Сервис): всё видно сразу, плотные строки */
+.sidebar.dense .sb-item { padding: 2px 8px; gap: 6px; }
+.sidebar.dense .sb-ico { width: 18px; height: 18px; }
+.sidebar.dense .sb-ico svg { width: 15px; height: 15px; }
+.sidebar.dense .sb-text b { font-size: 11.5px; font-weight: 500; }
+.sidebar.dense .sidebar-group { padding-top: 8px; padding-bottom: 2px; font-size: 9.5px; }

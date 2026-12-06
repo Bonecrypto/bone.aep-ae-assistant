@@ -40,7 +40,7 @@
 
   // Пары соседних выделенных ключей на выделенных свойствах.
   function selectedSegments(layers) {
-    var props = selectedProps(layers), segs = [], lonely = 0;
+    var props = keyedProps(layers), segs = [], lonely = 0;
     for (var i = 0; i < props.length; i++) {
       var p = props[i].prop;
       if (!p.canVaryOverTime || p.numKeys < 2) continue;

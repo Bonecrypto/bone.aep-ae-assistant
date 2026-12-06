@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makeContext, plain, PVT, KeyframeEase, MarkerValue } from "./ae-mock.mjs";
+import { makeContext, plain, PVT, KeyframeEase, MarkerValue, Prop } from "./ae-mock.mjs";
 const h1 = { KE: KeyframeEase };
 
 // Мини-движок выражений AE для проверки сгенерированного кода.
@@ -101,6 +101,20 @@ test("ease: без пары выделенных ключей — понятна
   const { run, p } = keyed("opacity", 0, 100);
   p.selectedKeysList = [1];
   assert.equal(run("ae.ease", { curve: [0.3, 0, 0.7, 1] }).code, "NO_KEY_PAIRS");
+});
+
+test("ease: разделённая позиция — берутся и X, и Y, даже если Y нет в selectedProperties (AE 27)", () => {
+  const h = one();
+  const pos = h.tr.property("ADBE Position"); pos.dimensionsSeparated = true;
+  const X = new Prop("X Position", 0, 1, "ADBE Position_0"), Y = new Prop("Y Position", 0, 1, "ADBE Position_1");
+  h.tr.children.push(X, Y);
+  for (const p of [X, Y]) { p.setValueAtTime(0, 0); p.setValueAtTime(1, 300); p.selectedKeysList = [1, 2]; }
+  h.l.selectedProperties = [pos, X];
+  const r = h.run("ae.ease", { curve: [0.5, 0, 0.5, 1] });
+  assert.equal(r.changed, 2);
+  assert.equal(Y.keys[0].outE[0].influence, 50); assert.equal(Y.keys[1].inE[0].influence, 50);
+  assert.equal(h.run("ae.quickEase", { which: "both", inInfluence: 70, outInfluence: 70 }).changed, 4);
+  assert.equal(Y.keys[1].inE[0].influence, 70);
 });
 
 // ---------- выражения ----------

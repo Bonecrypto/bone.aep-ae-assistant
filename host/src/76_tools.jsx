@@ -10,7 +10,7 @@
     if (!comp) return fail("NO_COMP");
     var layers = selectedLayers(comp);
     if (!layers.length) return fail("NO_SELECTION");
-    var props = selectedProps(layers), keys = 0, B = KeyframeInterpolationType.BEZIER;
+    var props = keyedProps(layers), keys = 0, B = KeyframeInterpolationType.BEZIER;
     var doIn = args.which !== "out", doOut = args.which !== "in";
     undoable(args.undoName, function () {
       for (var i = 0; i < props.length; i++) {
@@ -36,7 +36,7 @@
     if (!comp) return fail("NO_COMP");
     var layers = selectedLayers(comp);
     if (!layers.length) return fail("NO_SELECTION");
-    var props = selectedProps(layers), keys = 0, i, j, t0 = null;
+    var props = keyedProps(layers), keys = 0, i, j, t0 = null;
     // общее начало: самый ранний выделенный ключ среди всех свойств — чтобы сохранить взаимное расположение
     for (i = 0; i < props.length; i++) {
       var sk = props[i].prop.selectedKeys;

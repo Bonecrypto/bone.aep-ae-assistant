@@ -8,7 +8,7 @@
     if (!comp) return fail("NO_COMP");
     var layers = selectedLayers(comp);
     if (!layers.length) return fail("NO_SELECTION");
-    var props = selectedProps(layers), changed = 0;
+    var props = keyedProps(layers), changed = 0;
     undoable(args.undoName, function () {
       for (var i = 0; i < props.length; i++) {
         var p = props[i].prop;
