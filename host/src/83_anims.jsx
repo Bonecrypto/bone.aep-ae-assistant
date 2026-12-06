@@ -110,7 +110,7 @@
     try {
       if (n.k) {
         var rel = ctx.relative && (ANIM_POS[n.m] || n.m === "ADBE Anchor Point") && !ctx.inFx && !ctx.inText, d = null;
-        if (rel && n.k.length) d = [n.k[0].v, p.valueAtTime(ctx.now, false)];
+        if (rel && n.k.length) d = [n.k[0].v, p.valueAtTime(ctx.shift + n.k[0].t, false)]; // место слоя там, где встанет первый ключ: повторное наложение не уводит слой
         for (var r = p.numKeys; r >= 1; r--) p.removeKey(r);
         for (var k = 0; k < n.k.length; k++) {
           var v = fxPoint(p, n.k[k].v, ctx);

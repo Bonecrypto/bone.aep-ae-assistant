@@ -893,6 +893,21 @@ test("мои анимации: точки эффектов и опорная т�
   assert.deepEqual(dst.property("ADBE Transform Group").property("ADBE Position").value, [700, 900]);
 });
 
+test("мои анимации: повторное наложение не уводит слой (позиция от места слоя)", () => {
+  const h = makeContext([]);
+  const src = h.comp.attach(new h.Layer({ name: "S" }));
+  const sp = src.property("ADBE Transform Group").property("ADBE Position");
+  sp.setValueAtTime(0, [100, 500]); sp.setValueAtTime(1, [300, 500]);
+  h.comp.list.forEach((l) => { l.selected = l === src; });
+  const anim = JSON.parse(JSON.stringify(h.run("ae.animCapture", {}).anim));
+  const dst = h.comp.attach(new h.Layer({ name: "D" }));
+  dst.property("ADBE Transform Group").property("ADBE Position").value = [700, 900];
+  h.comp.list.forEach((l) => { l.selected = l === dst; });
+  h.comp.time = 3;
+  for (let i = 0; i < 3; i++) h.run("ae.animApply", { anim, at: "layer", relative: true });
+  assert.deepEqual(dst.property("ADBE Transform Group").property("ADBE Position").keys.map((k) => k.v), [[700, 900], [900, 900]]);
+});
+
 test("мои анимации: пустой слой — понятная ошибка", () => {
   const h = makeContext([]);
   h.comp.attach(new h.Layer({ name: "X" }));
