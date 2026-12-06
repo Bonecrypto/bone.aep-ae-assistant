@@ -908,6 +908,21 @@ test("мои анимации: повторное наложение не уво
   assert.deepEqual(dst.property("ADBE Transform Group").property("ADBE Position").keys.map((k) => k.v), [[700, 900], [900, 900]]);
 });
 
+test("мои анимации: повторное наложение заменяет те же эффекты, а не дублирует", () => {
+  const h = makeContext([]);
+  const src = h.comp.attach(new h.Layer({ name: "S" }));
+  const g = src.property("ADBE Effect Parade").addProperty("ADBE Glo2"); g.name = "Свечение";
+  h.comp.list.forEach((l) => { l.selected = l === src; });
+  const anim = JSON.parse(JSON.stringify(h.run("ae.animCapture", {}).anim));
+  const dst = h.comp.attach(new h.Layer({ name: "D" }));
+  const own = dst.property("ADBE Effect Parade").addProperty("ADBE Tint"); own.name = "Мой";
+  h.comp.list.forEach((l) => { l.selected = l === dst; });
+  h.run("ae.animApply", { anim, at: "layer", relative: true });
+  h.run("ae.animApply", { anim, at: "layer", relative: true });
+  const fx = dst.property("ADBE Effect Parade");
+  assert.equal(fx.numProperties, 2);
+});
+
 test("мои анимации: пустой слой — понятная ошибка", () => {
   const h = makeContext([]);
   h.comp.attach(new h.Layer({ name: "X" }));

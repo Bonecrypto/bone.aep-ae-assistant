@@ -132,10 +132,22 @@
     } catch (e) { ctx.fails++; }
   }
 
+  // повторное наложение: тот же эффект / аниматор (имя + тип) заменяется, а не дублируется
+  function dropSame(g, c) {
+    if (!c.nm) return;
+    try {
+      for (var k = g.numProperties; k >= 1; k--) {
+        var e = g.property(k);
+        if (e && e.matchName === c.m && e.name === c.nm) { e.remove(); return; }
+      }
+    } catch (x) {}
+  }
+
   function putGroup(g, n, ctx) {
     for (var i = 0; i < n.c.length; i++) {
       var c = n.c[i], p = null;
       if (c.add) {
+        if (ctx.top === n) dropSame(g, c);
         try { p = g.canAddProperty(c.m) ? g.addProperty(c.m) : null; } catch (e) { p = null; }
         if (p) { try { if (c.nm) p.name = c.nm; } catch (e1) {} try { if (c.en === false) p.enabled = false; } catch (e2) {} }
       } else p = findChild(g, c);
@@ -180,6 +192,7 @@
             for (var c = 0; c < n.c.length; c++) if (ANIM_POS[n.c[c].m] && n.c[c].m !== "ADBE Position") { try { target.property("ADBE Position").dimensionsSeparated = true; } catch (e) {} break; }
           }
           ctx.inFx = n.m === "ADBE Effect Parade"; ctx.inText = !!n.text; // строка
+          ctx.top = ctx.inFx ? n : null;
           putGroup(target, n, ctx); did = true;
         }
         var ms = A.markers || [];

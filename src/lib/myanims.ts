@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /** Сохранённая анимация: снимок со слоя (ключи, выражения, эффекты, текстовые аниматоры, маркеры). */
 export type Anim = {
-  v: 1; from: string; text: boolean; groups: unknown[]; markers: { c: string; d: number; edge: "in" | "out"; t: number }[];
+  v: 1; from: string; text: boolean; anchor?: number[] | null; groups: unknown[]; markers: { c: string; d: number; edge: "in" | "out"; t: number }[];
   stats: { props: number; keys: number; effects: number; animators: number; markers: number };
 };
 export type SavedAnim = { id: string; name: string; created: number; anim: Anim };

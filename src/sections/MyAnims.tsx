@@ -25,7 +25,6 @@ export function MyAnimsSection() {
   const [name, setName] = useState("");
   const [effects, setEffects] = useState(true);
   const [at, setAt] = useState<"layer" | "playhead">("layer");
-  const [relative, setRelative] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
@@ -39,7 +38,7 @@ export function MyAnimsSection() {
     setName("");
     setStatus({ kind: "ok", text: `Сохранено: «${item.name}» — ${animSummary(anim)}. Выделите другие слои и нажмите «Наложить».` });
   };
-  const apply = (a: SavedAnim) => runTool(animApply, { title: a.name, anim: a.anim, at, relative });
+  const apply = (a: SavedAnim) => runTool(animApply, { title: a.name, anim: a.anim, at, relative: true });
 
   const exportAll = (items: SavedAnim[]) => {
     const req = nodeRequire();
@@ -78,7 +77,6 @@ export function MyAnimsSection() {
           { value: "layer", label: "От начала слоя", hint: "Каждый слой получает анимацию от своего начала — удобно для слов «лесенкой»" },
           { value: "playhead", label: "От указателя", hint: "Первый ключ встанет на текущее время" },
         ]} />
-        <Toggle on={relative} set={setRelative} label="Позиция — от места слоя" hint="Ключи позиции переносятся как смещение: слой двигается от того места, где стоит, а не прыгает туда, где был исходный" />
         {!anims.length && <div className="panel-hint keep">Пока пусто. Сохраните анимацию со слоя — она появится здесь, и её можно будет наложить на любое количество выделенных слоёв.</div>}
         <ul className="anim-list">
           {anims.map((a) => (
@@ -92,6 +90,7 @@ export function MyAnimsSection() {
                   <b title="Двойной щелчок — переименовать" onDoubleClick={() => { setEditing(a.id); setDraft(a.name); }}>{a.name}</b>
                 )}
                 <small>{animSummary(a.anim)} · со слоя «{a.anim.from}»</small>
+                {a.anim.stats.effects > 0 && !a.anim.anchor && <small className="warn">Сохранено в старой версии — эффекты могут сдвинуть слой. Сохраните заново со слоя.</small>}
               </div>
               <div className="anim-actions">
                 {confirmDel === a.id ? (
@@ -115,7 +114,7 @@ export function MyAnimsSection() {
           {anims.length > 1 && <button className="btn" onClick={() => exportAll(anims)}>Экспорт всех</button>}
           <input ref={fileRef} type="file" accept=".json,.aeanim" style={{ display: "none" }} onChange={(e) => { onImport(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
-        <div className="panel-hint small">Наложили дважды — эффекты и аниматоры добавятся ещё раз; лишнее уберёт «Сервис → Убрать дубли эффектов». Отмена — одним шагом.</div>
+        <div className="panel-hint small">Слой остаётся на своём месте. Повторное наложение заменяет те же эффекты, а не дублирует. Отмена — одним шагом.</div>
       </div>
     </section>
   );
