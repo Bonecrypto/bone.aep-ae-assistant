@@ -456,3 +456,43 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15p
   .nav-group { padding: 6px 8px 2px; }
   .nav-list { gap: 1px; }
 }
+
+/* ---------- минимализм: тонкая колонка, иконки без подложек, низ — две кнопки ---------- */
+.nav { width: 168px; gap: 0; padding: 10px 8px 8px; }
+.nav-brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 10px 6px; font-size: 14px; }
+.nav-brand b { flex: 1; font-weight: 600; }
+.nav-logo { width: 22px; height: 22px; border-radius: 7px; font-size: 12px; box-shadow: none; }
+.nav-icon-btn { position: relative; width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
+.nav-icon-btn svg { width: 16px; height: 16px; }
+.nav-icon-btn:hover, .nav-icon-btn.on { color: var(--text); background: var(--surface); }
+.nav-icon-btn .update-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #ff453a; }
+.nav-list { gap: 1px; }
+.nav-sep { height: 1px; background: var(--line); margin: 6px 8px; }
+.nav-item { gap: 9px; padding: 5px 8px; border-radius: 8px; }
+.nav-item:focus-visible { outline: none; background: var(--surface); }
+.nav-tile, .nav-tile.plain { width: 18px; height: 18px; border-radius: 0; background: none !important; box-shadow: none; color: var(--tile); }
+.nav-tile svg { width: 16px; height: 16px; }
+.nav-label { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.nav-item:hover .nav-label { color: var(--text); }
+.nav-item.on { background: var(--tile-on, var(--surface)); box-shadow: none; }
+.nav-item.on .nav-tile { background: none !important; color: var(--tile); }
+.nav-item.on .nav-label { color: var(--text); font-weight: 600; }
+.nav-foot { display: flex; gap: 2px; padding-top: 6px; border-top: 1px solid var(--line); }
+@media (max-height: 780px) {
+  .nav-item { padding: 4px 8px; }
+  .nav-tile { width: 18px; height: 18px; }
+  .nav-sep { margin: 4px 8px; }
+}
+@media (max-width: 620px) {
+  .nav { width: 44px; padding: 8px 4px; }
+  .nav-brand { flex-direction: column; padding: 0 0 6px; }
+  .nav-item { justify-content: center; padding: 7px 0; }
+  .nav-foot { flex-direction: column; align-items: center; }
+  .nav-sep { margin: 4px 6px; }
+}
+.dock.inline .dock-btn { width: 28px; height: 28px; background: none; box-shadow: none; color: var(--muted); }
+.dock.inline .dock-btn:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+.sb-item.on { background: var(--accent-soft); color: var(--text); box-shadow: none; }
+.sb-item.on .sb-ico { color: var(--accent-text); }
+.sb-item.on .sb-text b { font-weight: 600; }
+.sidebar-head { padding-top: 12px; }

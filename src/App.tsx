@@ -103,25 +103,27 @@ export function App() {
     <div className="app" data-hints={hints ? "on" : "off"}>
       <div className="body">
       <nav className="nav" aria-label="Разделы">
-        <div className="nav-brand"><span className="nav-logo">A</span><b>Assistant</b></div>
-        <button className="nav-search" title={`Поиск действий (${MOD}K)`} onClick={() => setPalette(true)}><span className="nav-tile plain"><IconSearch /></span><span className="nav-label">Поиск</span></button>
+        <div className="nav-brand">
+          <span className="nav-logo">A</span><b>Assistant</b>
+          <button className="nav-icon-btn" title={`Поиск действий (${MOD}K)`} onClick={() => setPalette(true)}><IconSearch /></button>
+        </div>
         <div className="nav-list">
           {TABS.map((t, i) => (
             <div key={t.id} className="nav-group-wrap">
-              {t.group && t.group !== TABS[i - 1]?.group && <div className="nav-group">{t.group}</div>}
+              {t.group && t.group !== TABS[i - 1]?.group && <div className="nav-sep" />}
               <button className={`nav-item${t.id === current?.id ? " on" : ""}`} title={`${t.title} — ${t.hint}`} onClick={() => goTo(t.id)} style={tileStyle(t.color)}>
                 <span className="nav-tile"><t.icon /></span><span className="nav-label">{t.title}</span>
               </button>
             </div>
           ))}
-          <button className={`nav-item${tab === "settings" ? " on" : ""}`} title="Настройки и обновления" onClick={() => goTo("settings")} style={tileStyle("#8e8e93")}>
-            <span className="nav-tile"><IconGear />{update && <i className="update-dot" />}</span><span className="nav-label">Настройки{update ? " · новое" : ""}</span>
-          </button>
-          {dock && <><div className="nav-group">Избранное</div><Dock inline /></>}
+          {dock && <><div className="nav-sep" /><Dock inline /></>}
         </div>
-        <button className={`nav-hints${hints ? " on" : ""}`} title={hints ? "Скрыть пояснения в разделах" : "Показать пояснения в разделах"} onClick={() => setPrefs({ hints: !hints })}>
-          <IconHelp /><span className="nav-label">{hints ? "Пояснения вкл." : "Пояснения"}</span>
-        </button>
+        <div className="nav-foot">
+          <button className={`nav-icon-btn${tab === "settings" ? " on" : ""}`} title={update ? `Настройки · доступно обновление ${update.version}` : "Настройки и обновления"} onClick={() => goTo("settings")}>
+            <IconGear />{update && <i className="update-dot" />}
+          </button>
+          <button className={`nav-icon-btn${hints ? " on" : ""}`} title={hints ? "Скрыть пояснения в разделах" : "Показать пояснения в разделах"} onClick={() => setPrefs({ hints: !hints })}><IconHelp /></button>
+        </div>
       </nav>
       <main className="main">
         {tab === "settings" && <SettingsSection />}
