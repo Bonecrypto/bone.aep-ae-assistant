@@ -26,7 +26,7 @@ import { IconProject, IconFolder, IconBookmark, IconBraces, IconChat, IconCurve,
 const TABS = [
   { id: "project", title: "Проект", hint: "Старт проекта и порядок", icon: IconProject, color: "#30d158", group: "" },
   { id: "library", title: "Библиотека", hint: "Свои шаблоны, пресеты и футажи", icon: IconFolder, color: "#ff9f0a", group: "" },
-  { id: "myanims", title: "Мои анимации", hint: "Сохранить анимацию и наложить на другие слои", icon: IconBookmark, color: "#ff375f", group: "" },
+  { id: "myanims", title: "Мои анимации", short: "Мои", hint: "Сохранить анимацию и наложить на другие слои", icon: IconBookmark, color: "#ff375f", group: "" },
   { id: "text", title: "Текст", hint: "Появление, вигл, стиль", icon: IconText, color: "#0a84ff", group: "Анимация" },
   { id: "transitions", title: "Переходы", hint: "Слоёв и сцен", icon: IconLayers, color: "#bf5af2", group: "Анимация" },
   { id: "ease", title: "Скорость", hint: "Кривые ease", icon: IconCurve, color: "#64d2ff", group: "Анимация" },
@@ -35,7 +35,7 @@ const TABS = [
   { id: "styles", title: "Стили", hint: "Свечение, тени, цвет", icon: IconSparkles, color: "#ff2d92", group: "Графика" },
   { id: "create", title: "Создать", hint: "Фигуры, счётчики, плашки", icon: IconPlus, color: "#5e5ce6", group: "Графика" },
   { id: "service", title: "Сервис", hint: "Раскладка, ключи, слои", icon: IconWrench, color: "#8e8e93", group: "Ещё" },
-  { id: "chat", title: "Чат с ИИ", hint: "Сделать словами", icon: IconChat, color: "#ffcc00", group: "Ещё" },
+  { id: "chat", title: "Чат с ИИ", short: "Чат ИИ", hint: "Сделать словами", icon: IconChat, color: "#ffcc00", group: "Ещё" },
 ] as const;
 
 /** Цвет плитки и его прозрачные оттенки (color-mix во встроенном Chromium AE нет). */
@@ -112,7 +112,7 @@ export function App() {
             <div key={t.id} className="nav-group-wrap">
               {t.group && t.group !== TABS[i - 1]?.group && <div className="nav-sep" />}
               <button className={`nav-item${t.id === current?.id ? " on" : ""}`} title={`${t.title} — ${t.hint}`} onClick={() => goTo(t.id)} style={tileStyle(t.color)}>
-                <span className="nav-tile"><t.icon /></span><span className="nav-label">{t.title}</span>
+                <span className="nav-tile"><t.icon /></span><span className="nav-label">{"short" in t ? t.short : t.title}</span>
               </button>
             </div>
           ))}
