@@ -7,10 +7,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "test/.cache/presets.mjs");
-buildSync({ stdin: { contents: 'export * from "./src/presets/all.ts"; export { setPrefs } from "./src/lib/store.ts";', resolveDir: root, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: out, jsx: "automatic", logLevel: "error",
+buildSync({ stdin: { contents: 'export * from "./src/presets/all.ts"; export { setPrefs } from "./src/lib/store.ts"; export { withFallbacks } from "./src/lib/fallback.ts";', resolveDir: root, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: out, jsx: "automatic", logLevel: "error",
   define: { __APP_VERSION__: '"test"', __BUILD__: '"0"' } });
 globalThis.window = { location: { href: "file:///x" } };
-const { TABS_PRESETS, setPrefs } = await import(pathToFileURL(out).href);
+const { TABS_PRESETS, setPrefs, withFallbacks } = await import(pathToFileURL(out).href);
 const { defaults } = await import(pathToFileURL(out).href).then(() => ({ defaults: (p) => Object.fromEntries(p.controls.map((c) => [c.key, c.value])) }));
 
 const op = (f) => (a, b) => (Array.isArray(a) ? a.map((x, i) => f(x, Array.isArray(b) ? b[i] : b)) : f(a, b));
@@ -174,4 +174,21 @@ test("текст TR: перетащили TR Out левее TR In — исчез
   setPrefs({ animControl: "marker" });
   assert.ok(p.controls.some((c) => c.key === "at"));
   setPrefs({ animControl: "tr" });
+});
+
+test("скопировали аниматор/выражение на другой слой без ползунков — работает на значениях из панели", () => {
+  const perlin = (v) => Math.sin(v[0] * 1.3) * Math.cos(v[1] * 2.1) * 0.6;
+  const noFx = () => { throw new Error("нет такого эффекта"); };
+  for (const p of [...TABS_PRESETS.text.presets.filter((x) => x.group === "Постоянное движение" || x.group === "Появление и исчезание")]) {
+    const a = p.build(defaults(p)).input;
+    const code = withFallbacks(a.code, a.controls).split("@@").join("1");
+    const fx = sliders(a.controls);
+    const env = { time: 0.7, textIndex: 2, textTotal: 5, inPoint: 0, outPoint: 5, noise: perlin, posterizeTime: () => {}, thisLayer: layerWith([{ comment: "TR In", time: 1, duration: 0 }]) };
+    const withSliders = evalExpr(code, { ...env, effect: (n) => () => { if (!(n in fx)) throw new Error("нет " + n); return fx[n]; } });
+    const without = evalExpr(code, { ...env, effect: noFx });
+    assert.deepEqual(without, withSliders, `${p.id}: без ползунков — те же значения`);
+    assert.ok(code.split("\n")[0].startsWith("// AE Assistant"), "подпись осталась первой строкой");
+  }
+  const sh = TABS_PRESETS.shakes.presets[0].build(defaults(TABS_PRESETS.shakes.presets[0])).input;
+  assert.ok(sh.items.every((it) => withFallbacks(it.code, sh.controls).includes("SL(")), "тряска тоже");
 });

@@ -1,3 +1,4 @@
+import { withFallbacks } from "../../lib/fallback";
 import { layersWord } from "../../lib/format";
 import { hostTool, undoHint } from "../host-tool";
 
@@ -24,7 +25,7 @@ export const multiExpr = hostTool<{ title: string; items: { path: string[]; code
   description: "Внутренний инструмент: несколько выражений одним действием.",
   inputSchema: { type: "object", properties: {} },
   mutates: true,
-  toArgs: (i) => ({ items: i.items, controls: i.controls, startSlider: i.startSlider, chain: i.chain, marker: i.marker }),
+  toArgs: (i) => ({ items: i.items.map((it) => ({ ...it, code: withFallbacks(it.code, i.controls, i.startSlider) })), controls: i.controls, startSlider: i.startSlider, chain: i.chain, marker: i.marker }),
   done: (r, i) => {
     const err = String(r.expressionError ?? "");
     return err ? `${i.title}: AE сообщает об ошибке в выражении: ${err}` : `${i.title}: ${layersWord(Number(r.changed))}.${undoHint}`;

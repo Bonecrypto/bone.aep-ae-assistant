@@ -1,3 +1,4 @@
+import { withFallbacks } from "../../lib/fallback";
 import { plural } from "../../lib/format";
 import { buildExpression, EXPR_PRESETS } from "../../presets/expressions";
 import { hostTool, undoHint } from "../host-tool";
@@ -26,7 +27,8 @@ export const expression = hostTool<ExprInput>({
   toArgs: (i) => {
     const p = EXPR_PRESETS.find((x) => x.id === i.preset);
     if (!p) return { code: "" };
-    const b = buildExpression(p, i.params ?? {}, i.linearIn ?? true);
+    const b0 = buildExpression(p, i.params ?? {}, i.linearIn ?? true);
+    const b = { ...b0, code: withFallbacks(b0.code, b0.controls) };
     return i.prop ? { ...b, defaultPath: ["ADBE Transform Group", PROP_PATH[i.prop]], forceDefault: true } : b;
   },
   done: (r) => {

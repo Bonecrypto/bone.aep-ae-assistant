@@ -1,3 +1,4 @@
+import { withFallbacks } from "../../lib/fallback";
 import { layersWord, plural } from "../../lib/format";
 import { hostTool, undoHint } from "../host-tool";
 
@@ -93,7 +94,7 @@ export const textCounter = hostTool<{ title: string; code: string; controls: { n
   description: "Внутренний инструмент счётчиков.",
   inputSchema: { type: "object", properties: {} },
   mutates: true,
-  toArgs: (i) => ({ name: i.title, code: i.code, controls: i.controls, marker: i.marker, fontSize: i.fontSize }),
+  toArgs: (i) => ({ name: i.title, code: withFallbacks(i.code, i.controls), controls: i.controls, marker: i.marker, fontSize: i.fontSize }),
   done: (r, i) => {
     const err = String(r.expressionError ?? "");
     return err ? `${i.title}: ошибка выражения в AE: ${err}` : `${i.title}: текстовый слой в центре, длительность — маркер на слое.${undoHint}`;
