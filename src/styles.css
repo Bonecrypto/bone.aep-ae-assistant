@@ -523,4 +523,4 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15p
 .nav-item { flex-direction: column; gap: 3px; padding: 6px 0 5px; }
 .nav .nav-label { display: block; font-size: 9.5px; line-height: 1.1; max-width: 100%; text-align: center; letter-spacing: -.01em; }
 @media (max-height: 780px) { .nav-item { padding: 4px 0 3px; gap: 2px; } .nav-sep { margin: 3px 6px; } }
-@media (max-height: 640px) { .nav .nav-label { display: none; } }
+@media (max-height: 700px) { .nav-item { padding: 3px 0 2px; gap: 1px; } .nav-tile, .nav-tile.plain { width: 18px; height: 18px; } .nav-tile svg { width: 16px; height: 16px; } .nav .nav-label { font-size: 9px; } .nav-sep { margin: 2px 6px; } }
