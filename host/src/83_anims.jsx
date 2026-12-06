@@ -37,7 +37,8 @@
         try { key.ab = p.keyTemporalAutoBezier(k); key.tc = p.keyTemporalContinuous(k); } catch (e4) {}
         n.k.push(key); st.keys++;
       }
-    } else {
+    } else if (!onlyAnimated) {
+      // трансформация без ключей (только выражение): своё значение слоя не трогаем — иначе слой прыгает на место исходного
       try { n.v = copyArr(p.value); } catch (e5) { return hasX ? n : null; }
     }
     st.props++;
@@ -124,7 +125,7 @@
           try { if (key.is) p.setSpatialTangentsAtKey(idx, key.is, key.os); } catch (e3) {}
           try { if (key.ab !== undefined) { p.setTemporalContinuousAtKey(idx, key.tc); p.setTemporalAutoBezierAtKey(idx, key.ab); } } catch (e4) {}
         }
-      } else if (n.v !== undefined) {
+      } else if (n.v !== undefined && !(ctx.inTr && n.x !== undefined)) { // старые сохранения: значение трансформации с выражением не переносим
         if (p.numKeys) for (var r2 = p.numKeys; r2 >= 1; r2--) p.removeKey(r2);
         p.setValue(fxPoint(p, n.v, ctx));
       }
@@ -191,7 +192,7 @@
           if (n.m === "ADBE Transform Group" && n.sep) {
             for (var c = 0; c < n.c.length; c++) if (ANIM_POS[n.c[c].m] && n.c[c].m !== "ADBE Position") { try { target.property("ADBE Position").dimensionsSeparated = true; } catch (e) {} break; }
           }
-          ctx.inFx = n.m === "ADBE Effect Parade"; ctx.inText = !!n.text; // строка
+          ctx.inFx = n.m === "ADBE Effect Parade"; ctx.inText = !!n.text; ctx.inTr = n.m === "ADBE Transform Group"; // строка
           ctx.top = ctx.inFx ? n : null;
           putGroup(target, n, ctx); did = true;
         }

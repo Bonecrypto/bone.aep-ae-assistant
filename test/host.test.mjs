@@ -923,6 +923,24 @@ test("мои анимации: повторное наложение замен�
   assert.equal(fx.numProperties, 2);
 });
 
+test("мои анимации: выражение на позиции переносится, а сама позиция слоя остаётся", () => {
+  const h = makeContext([]);
+  const src = h.comp.attach(new h.Layer({ name: "S", pos: [292, 807] }));
+  const sp = src.property("ADBE Transform Group").property("ADBE Position");
+  sp.expression = "wiggle(2, 10)"; sp.expressionEnabled = true;
+  h.comp.list.forEach((l) => { l.selected = l === src; });
+  const anim = JSON.parse(JSON.stringify(h.run("ae.animCapture", {}).anim));
+  const dst = h.comp.attach(new h.Layer({ name: "D", pos: [135, 1101] }));
+  h.comp.list.forEach((l) => { l.selected = l === dst; });
+  h.run("ae.animApply", { anim, at: "layer", relative: true });
+  const dp = dst.property("ADBE Transform Group").property("ADBE Position");
+  assert.deepEqual(dp.value, [135, 1101]); assert.equal(dp.expression, "wiggle(2, 10)");
+  // старое сохранение со значением
+  anim.groups[0].c[0].v = [292, 807];
+  h.run("ae.animApply", { anim, at: "layer", relative: true });
+  assert.deepEqual(dp.value, [135, 1101]);
+});
+
 test("мои анимации: пустой слой — понятная ошибка", () => {
   const h = makeContext([]);
   h.comp.attach(new h.Layer({ name: "X" }));
