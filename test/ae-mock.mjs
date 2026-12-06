@@ -95,13 +95,18 @@ export class Layer {
     this.groups = { "ADBE Marker": Object.assign(new Prop("Marker", null, PVT.NO_VALUE, "ADBE Marker"), { canSetExpression: false }), "ADBE Transform Group": transform(pos), "ADBE Effect Parade": new Group("ADBE Effect Parade", [], { addable: Object.fromEntries(EFFECTS.map((m) => [m, effectFactory(m)])) }) };
     this.selectedProperties = [];
   }
-  property(n) { return this.groups[n] ?? null; }
+  property(n) { return typeof n === "number" ? Object.values(this.groups)[n - 1] ?? null : this.groups[n] ?? null; }
+  get numProperties() { return Object.keys(this.groups).length; }
   sourceRectAtTime() { return this.rect; }
   setParentWithJump(p) { this.parent = p; this.jumped = true; }
   moveBefore(other) { this.movedBefore = other; if (this.comp && other && this.comp.list.includes(other)) { const L = this.comp.list; L.splice(L.indexOf(this), 1); L.splice(L.indexOf(other), 0, this); } }
   moveAfter(other) { if (this.comp) { const L = this.comp.list; L.splice(L.indexOf(this), 1); L.splice(L.indexOf(other) + 1, 0, this); } }
   moveToBeginning() { this.atTop = true; }
   copyToComp(comp) {
+    // как AE 27: внутри открытой undo-группы нельзя копировать слой с родителем или выражением
+    const hasExpr = (g) => (g.children ?? []).some((x) => (x.children ? hasExpr(x) : !!x.expression));
+    if (globalThis.__aeUndoOpen && (this.parent || Object.values(this.groups).some((g) => g.children && hasExpr(g))))
+      throw new Error("After Effects error: Can't copy a layer with a parent or with a linked expression, while an Undo Group is open.");
     const c = new this.constructor({ name: this.name });
     Object.assign(c, { startTime: this.startTime, inPoint: this.inPoint, outPoint: this.outPoint, source: this.source, nullLayer: this.nullLayer, comment: this.comment ?? "" });
     c.selected = false;
@@ -217,7 +222,7 @@ export function makeContext(activeItem) {
           f.list.push(inner, main); f.parentFolder = root; return f;
         }
         const it = new FootageItem(base); it.parentFolder = root; return it;
-      } }, beginUndoGroup: (n) => undo.push("begin:" + n), endUndoGroup: () => undo.push("end"),
+      } }, beginUndoGroup: (n) => { globalThis.__aeUndoOpen = true; undo.push("begin:" + n); }, endUndoGroup: () => { globalThis.__aeUndoOpen = false; undo.push("end"); },
       findMenuCommandId: () => 0, executeCommand: (id) => { ctx.lastCommand = id; if (ctx.app.project.activeItem) ctx.app.project.activeItem.attach(new AVLayer({ name: "Shapes" }), true); } },
   };
   ctx.$ = { global: ctx };

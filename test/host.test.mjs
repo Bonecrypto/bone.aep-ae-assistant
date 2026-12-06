@@ -664,6 +664,20 @@ test("распаковка в новом AE: копия встаёт не нав
   assert.equal(h.comp.list[1].comment, "моя заметка"); assert.equal(t1.comment, "моя заметка", "метка убрана");
 });
 
+test("распаковка в AE 27: слой с родителем и выражением копируется внутри одной отмены, всё возвращается на место", () => {
+  const { h, t1, t2 } = precompScene();
+  t2.parent = t1;
+  const rot = t2.property("ADBE Transform Group").property("ADBE Rotate Z");
+  rot.expression = 'thisComp.layer("Заголовок").transform.rotation'; rot.expressionEnabled = true;
+  const r = h.run("ae.unprecompose", { scope: "all", recursive: true, removeLayer: true, removeComps: false, holderName: "Прекомп" });
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.equal(r.layers, 2);
+  const sub = h.comp.list.find((l) => l.name === "Подпись"), head = h.comp.list.find((l) => l.name === "Заголовок");
+  assert.equal(sub.parent, head, "родитель восстановлен на копии");
+  assert.equal(sub.property("ADBE Transform Group").property("ADBE Rotate Z").expression, 'thisComp.layer("Заголовок").transform.rotation');
+  assert.equal(t2.parent, t1, "у оригинала родитель вернулся"); assert.equal(rot.expression, 'thisComp.layer("Заголовок").transform.rotation', "и выражение");
+  assert.equal(h.undo.filter((x) => x.startsWith("begin")).length, 1, "одна отмена");
+});
+
 test("распаковка: затухание прекомпа переходит выражением, масштаб — через null", () => {
   const { h, tr } = precompScene();
   tr.property("ADBE Opacity").setValueAtTime(2.5, 0); tr.property("ADBE Opacity").setValueAtTime(3, 100);

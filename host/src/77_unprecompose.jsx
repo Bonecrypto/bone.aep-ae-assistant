@@ -33,15 +33,49 @@
 
   function effectCount(layer) { var fx = layer.property("ADBE Effect Parade"); return fx ? fx.numProperties : 0; }
 
-  // copyToComp does not say where the copy lands (top in old AE, above the selection in
-  // newer ones) - find it by a temporary unique comment instead of comp.layer(1).
+  // Expressions of a layer: [{ path: [indices], x, on }].
+  function exprList(group, path, out) {
+    for (var i = 1; i <= group.numProperties; i++) {
+      var p = group.property(i);
+      if (!p) continue;
+      if (p.propertyType === PropertyType.PROPERTY) {
+        try { if (p.canSetExpression && p.expression !== "") out.push({ path: path.concat([i]), x: p.expression, on: p.expressionEnabled }); } catch (e) {}
+      } else exprList(p, path.concat([i]), out);
+    }
+    return out;
+  }
+  function propAt(layer, path) {
+    var p = layer;
+    for (var i = 0; i < path.length && p; i++) p = p.property(path[i]);
+    return p;
+  }
+  function putExprs(layer, list) {
+    for (var i = 0; i < list.length; i++) {
+      try { var p = propAt(layer, list[i].path); p.expression = list[i].x; p.expressionEnabled = list[i].on; } catch (e) {}
+    }
+  }
+
+  /*
+   * copyToComp does not say where the copy lands (top in old AE, above the selection in
+   * newer ones) - find it by a temporary unique comment instead of comp.layer(1).
+   * AE 27 refuses to copy a layer with a parent or a linked expression inside an undo group:
+   * unlink both for the moment of copying (no compensation) and put them back on the
+   * original and on the copy. The copy is returned without a parent (unpackOne links it).
+   */
   function copyLayerTo(src, comp, key) {
     var old = src.comment, mark = "AEA copy " + key + " " + new Date().getTime();
+    var par = src.parent, exprs = exprList(src, [], []), i;
+    if (par) src.setParentWithJump();
+    for (i = 0; i < exprs.length; i++) { try { propAt(src, exprs[i].path).expression = ""; } catch (e) {} }
     src.comment = mark;
-    try { src.copyToComp(comp); } finally { src.comment = old; }
-    for (var i = 1; i <= comp.numLayers; i++) {
+    try { src.copyToComp(comp); } finally {
+      src.comment = old;
+      putExprs(src, exprs);
+      if (par) src.setParentWithJump(par);
+    }
+    for (i = 1; i <= comp.numLayers; i++) {
       var L = comp.layer(i);
-      if (L.comment === mark) { L.comment = old; return L; }
+      if (L.comment === mark) { L.comment = old; putExprs(L, exprs); return L; }
     }
     return null;
   }
